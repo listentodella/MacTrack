@@ -2,6 +2,7 @@
 <resources>
     <string name="touch_surface_mode">Touch surface</string>
     <string name="touch_area">Touch area</string>
+    <string name="touch_volume_menu_hint">Press a volume key to show the menu</string>
     <string name="touch_connected">Connected</string>
     <string name="touch_disconnected">Disconnected</string>
     <string name="touch_settings">Area settings</string>
@@ -20,7 +21,7 @@
     <string name="touch_bottom_left">Bottom left</string>
     <string name="touch_bottom_right">Bottom right</string>
     <string name="touch_edit_hint">Drag the blue area to move it. Drag a corner to resize it.</string>
-    <string name="touch_fullscreen_hint">The full touch surface is active. Controls and system navigation edges remain available.</string>
+    <string name="touch_fullscreen_hint">The full touch surface is active. Press either volume key to show or hide the menu. System navigation edges remain available.</string>
     <string name="touch_restrict">Use only the selected area</string>
     <string name="touch_width">Width</string>
     <string name="touch_height">Height</string>
@@ -32,7 +33,7 @@
     <string name="touch_reduce_idle">Reduce delay after idle</string>
     <string name="touch_idle_hint">Keep the connection active to reduce the wait after a pause. Uses more Bluetooth power; stops in settings or when leaving the touch surface. Enable if your device has this delay.</string>
     <string name="touch_dim">Use minimum brightness in the touch surface</string>
-    <string name="touch_brightness_hint">Brightness returns to system control in settings or when leaving this screen. Other apps keep their normal touch behavior.</string>
+    <string name="touch_brightness_hint">Brightness returns to system control when the menu or settings are open, or when leaving this screen. Other apps keep their normal touch behavior.</string>
     <string name="touch_navigation">Two-finger back / forward</string>
     <string name="touch_navigation_hint">Swipe right to go back, left to go forward; commits on release. Sends Mac shortcuts to the active app. Browser history must be available.</string>
     <string name="touch_pinch">Two-finger pinch zoom</string>

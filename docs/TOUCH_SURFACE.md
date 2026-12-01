@@ -2,7 +2,8 @@
 
 The simplified touch surface supports a full-screen area on phones and a smaller
 area on tablets. On a large device, placing the area next to a screen edge lets
-you rest your palm on the desk. Open **Area settings → Touch area** to choose
+you rest your palm on the desk. Press either volume key to show the menu, then
+open **Area settings → Touch area** to choose
 full screen, center or a corner, then drag the preview or its corners to adjust
 position and size. The sliders also work without dragging. Done saves changes;
 Cancel discards them.
@@ -28,6 +29,12 @@ rotation; active touch sequences are canceled when geometry changes.
 **Touch surface** returns to the simplified interface. **Home** returns to the
 Android launcher.
 
+The menu is hidden on entry and when returning from another app, giving its
+space back to the touch surface. Either volume key toggles it without changing
+phone volume; a held key toggles once. Showing or hiding it cancels the current
+touch sequence before resizing the surface. Sensor mouse modes in **Full
+controls** retain their volume-key click and drag actions.
+
 ## Input and brightness
 
 Contacts that start outside the selected area never join its gestures, even if
@@ -40,7 +47,7 @@ any events. The app cannot restore missing touch data. Resting the palm on the
 desk avoids that limitation; no root access or device-specific driver changes
 are required by this feature.
 
-The minimum-brightness option changes only this window. Editing settings,
+The minimum-brightness option changes only this window. Showing the menu, editing settings,
 opening full controls, returning Home or switching apps returns brightness to
 system control. The screen remains on at the lowest brightness Android allows;
 this is not screen-off input.
@@ -90,6 +97,11 @@ Bluetooth HID connection, Chinese UI, the default full phone touch area,
 landscape entry with system auto-rotate off, saved orientation choices and
 returning to the portrait launcher with system brightness control were checked.
 These checks do not measure end-to-end gesture latency on that phone.
+
+On the same phone, 1.1.2 verified hidden controls on entry, both volume keys,
+one toggle per long press, unchanged phone audio volume, settings access and
+brightness restoration. Hiding the menu increased the available touch area
+by 27.5% in its landscape layout.
 
 For four pause/swipe trials per setting, the interval from outgoing HID ACL to
 the controller completion notification was 15.779–243.413 ms with idle protection

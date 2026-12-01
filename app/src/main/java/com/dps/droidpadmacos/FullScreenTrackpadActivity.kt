@@ -94,6 +94,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     }
     private var tabletMode by mutableStateOf(TabletMode())
     private var tabletModeActive by mutableStateOf(true)
+    private var tabletControlsVisible by mutableStateOf(false)
     private var editingTabletMode = false
     private var activityResumed = false
     private var windowFocused = false
@@ -119,7 +120,8 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     private fun applyTabletBrightness() {
         window.attributes = window.attributes.apply {
             screenBrightness = tabletMode.brightnessOverride(
-                activityResumed, windowFocused, editingTabletMode || !tabletModeActive
+                activityResumed, windowFocused,
+                editingTabletMode || tabletControlsVisible || !tabletModeActive
             )
         }
         viewModel.setIdleProtectionActive(tabletModeActive && tabletMode.idleLatencyProtection &&
@@ -146,7 +148,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
     override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: PrintWriter, args: Array<out String>?) {
         super.dump(prefix, fd, writer, args)
-        writer.println("${prefix}TabletMode active=$tabletModeActive editing=$editingTabletMode resumed=$activityResumed focused=$windowFocused brightness=${window.attributes.screenBrightness}")
+        writer.println("${prefix}TabletMode active=$tabletModeActive editing=$editingTabletMode resumed=$activityResumed focused=$windowFocused brightness=${window.attributes.screenBrightness} controlsVisible=$tabletControlsVisible")
         writer.println("${prefix}TabletMode settings=$tabletMode bounds=$padBounds controls=$tabletControlBounds")
         writer.println("${prefix}TabletMode surface=$tabletSurfaceBounds")
         writer.println("${prefix}TrackpadWindow requestedOrientation=$requestedOrientation configurationOrientation=${resources.configuration.orientation}")
@@ -258,6 +260,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
                     },
                     tabletMode = tabletMode,
                     tabletModeActive = tabletModeActive,
+                    tabletControlsVisible = tabletControlsVisible,
                     onTabletModeChange = {
                         cancelCurrentTouch()
                         tabletMode = it
@@ -268,6 +271,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
                     onTabletModeActiveChange = {
                         cancelCurrentTouch()
                         tabletModeActive = it
+                        tabletControlsVisible = false
                         applyTabletBrightness()
                     },
                     onTabletEditingChange = {
@@ -282,6 +286,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
                     },
                     onDesktop = {
                         cancelCurrentTouch()
+                        tabletControlsVisible = false
                         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
@@ -291,6 +296,14 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (tabletModeActive && (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) {
+            if (event?.repeatCount == 0 && !editingTabletMode) {
+                cancelCurrentTouch()
+                tabletControlsVisible = !tabletControlsVisible
+                applyTabletBrightness()
+            }
+            return true
+        }
         // Only handle volume buttons when Air Mouse or Desk Mouse is enabled
         if (!isAirMouseEnabled && !isDeskMouseEnabled) {
             return super.onKeyDown(keyCode, event)
@@ -329,6 +342,9 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (tabletModeActive && (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) {
+            return true
+        }
         // Only handle volume buttons when Air Mouse or Desk Mouse is enabled
         if (!isAirMouseEnabled && !isDeskMouseEnabled) {
             return super.onKeyUp(keyCode, event)
@@ -379,6 +395,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
     override fun onPause() {
         activityResumed = false
+        tabletControlsVisible = false
         applyTabletBrightness()
         cancelCurrentTouch()
         super.onPause()
@@ -1397,6 +1414,7 @@ fun FullScreenTrackpad(
     onDeskMouseEnabledChanged: (Boolean) -> Unit = {},
     tabletMode: TabletMode = TabletMode(),
     tabletModeActive: Boolean = true,
+    tabletControlsVisible: Boolean = false,
     onTabletModeChange: (TabletMode) -> Unit = {},
     onTabletModeActiveChange: (Boolean) -> Unit = {},
     onTabletEditingChange: (Boolean) -> Unit = {},
@@ -1627,6 +1645,7 @@ fun FullScreenTrackpad(
             mode = tabletMode,
             detector = gestureDetector,
             connected = connection is com.dps.droidpadmacos.bluetooth.BluetoothHidService.ConnectionState.Connected,
+            controlsVisible = tabletControlsVisible,
             onModeChange = onTabletModeChange,
             onEditingChange = onTabletEditingChange,
             onBoundsChange = onTabletBoundsChange,

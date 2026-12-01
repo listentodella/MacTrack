@@ -119,6 +119,7 @@ fun TabletTrackpad(
     mode: TabletMode,
     detector: EnhancedGestureDetector,
     connected: Boolean,
+    controlsVisible: Boolean,
     onModeChange: (TabletMode) -> Unit,
     onEditingChange: (Boolean) -> Unit,
     onBoundsChange: (TouchBounds, TouchBounds, TouchBounds) -> Unit,
@@ -130,8 +131,8 @@ fun TabletTrackpad(
     var controlBounds by remember { mutableStateOf(TouchBounds.EMPTY) }
     var surfaceBounds by remember { mutableStateOf(TouchBounds.EMPTY) }
     var usableSize by remember { mutableStateOf(IntSize(1, 1)) }
-    LaunchedEffect(padBounds, controlBounds, surfaceBounds) {
-        onBoundsChange(padBounds, controlBounds, surfaceBounds)
+    LaunchedEffect(padBounds, controlBounds, surfaceBounds, controlsVisible) {
+        onBoundsChange(padBounds, if (controlsVisible) controlBounds else TouchBounds.EMPTY, surfaceBounds)
     }
     LaunchedEffect(editing) { onEditingChange(editing) }
     DisposableEffect(Unit) {
@@ -150,7 +151,7 @@ fun TabletTrackpad(
                 WindowInsets.systemBars.union(WindowInsets.mandatorySystemGestures)
             )
     ) {
-        BoxWithConstraints(
+        if (controlsVisible) BoxWithConstraints(
             Modifier.fillMaxWidth().padding(8.dp).onGloballyPositioned {
                 val r = it.boundsInWindow()
                 controlBounds = TouchBounds(r.left, r.top, r.right, r.bottom)
@@ -201,7 +202,10 @@ fun TabletTrackpad(
                     .pointerInteropFilter { detector.handleTouchEvent(it) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.touch_area), color = Color(0xFF6E7983))
+                Text(
+                    stringResource(if (controlsVisible) R.string.touch_area else R.string.touch_volume_menu_hint),
+                    color = Color(0xFF6E7983),
+                )
             }
         }
     }

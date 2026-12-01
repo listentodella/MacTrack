@@ -2,6 +2,10 @@
 
 [简体中文说明](README.zh-CN.md)
 
+[Download the installable APK](https://github.com/listentodella/MacTrack/releases)
+from this fork's Releases page. GitHub Actions builds and signs each release;
+download the `.apk` asset to your Android device. See [release automation](docs/RELEASING.md).
+
 <div align="center">
 
 ![DroidPad](https://img.shields.io/badge/Platform-Android-green) ![Kotlin](https://img.shields.io/badge/Language-Kotlin-blue) ![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-orange) ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -59,6 +63,8 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
   corner presets, rotation-aware positioning and window-only dimming.
 - **Landscape on entry**: immersive trackpad display even when system auto-rotate
   is off, with an option to follow system rotation instead.
+- **Hidden controls**: the touch surface uses the space previously occupied by
+  the menu. Either volume key shows or hides it without changing phone volume.
 - **Browser gestures**: two-finger back/forward and conservative pinch-to-zoom
   using Mac shortcuts.
 - **Optional idle latency protection**: keeps the connection active while the

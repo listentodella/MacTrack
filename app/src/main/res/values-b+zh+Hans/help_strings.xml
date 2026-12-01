@@ -47,6 +47,7 @@
         <item>完成配对后，可从最近连接的设备列表中选择 Mac 重连。</item>
     </string-array>
     <string-array name="help_placement_steps">
+        <item>进入触控板时默认隐藏菜单，按任一音量键显示或收起菜单，不会改变手机音量。</item>
         <item>打开“区域设置 → 触控区域”，选择全屏、居中或四角预设。</item>
         <item>拖动预览框调整位置，拖动四角调整大小，也可用滑块微调。</item>
         <item>点击“完成”保存，“取消”放弃；未保存的编辑草稿可在旋转后继续使用。</item>
@@ -79,7 +80,7 @@
         <item>效果因安卓设备和主机而异；没有改善时可以关闭。</item>
     </string-array>
     <string-array name="help_brightness_steps">
-        <item>打开设置、完整界面、桌面或其他应用后，亮度恢复为系统控制。</item>
+        <item>显示菜单、打开设置、完整界面、桌面或其他应用后，亮度恢复为系统控制。</item>
         <item>屏幕以 Android 允许的最低亮度保持开启，并非熄屏触控。</item>
         <item>通过“完整界面”使用键盘和传感器模式，点击“触控界面”返回。</item>
     </string-array>

@@ -47,6 +47,7 @@
         <item>Once paired, select the Mac from recent devices to reconnect.</item>
     </string-array>
     <string-array name="help_placement_steps">
+        <item>The menu is hidden on entry. Press either volume key to show or hide it without changing phone volume.</item>
         <item>Open Area settings → Touch area. Choose full screen, center or a corner.</item>
         <item>Drag the preview to move it; drag its corners to resize. Sliders provide finer control.</item>
         <item>Done saves changes; Cancel discards them. An unsaved draft survives screen rotation.</item>
@@ -79,7 +80,7 @@
         <item>Benefit varies with the Android device and host. Leave it off if it does not help.</item>
     </string-array>
     <string-array name="help_brightness_steps">
-        <item>Settings, Full controls, Home and other apps restore brightness to system control.</item>
+        <item>The menu, Settings, Full controls, Home and other apps restore brightness to system control.</item>
         <item>The screen stays on at the lowest brightness Android allows; this is not screen-off input.</item>
         <item>Use Full controls for keyboard and sensor modes; use Touch surface to return.</item>
     </string-array>
