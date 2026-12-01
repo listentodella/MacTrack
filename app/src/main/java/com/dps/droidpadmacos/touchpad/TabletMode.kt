@@ -36,6 +36,7 @@ data class TabletMode(
     val twoFingerNavigation: Boolean = true,
     val pinchZoom: Boolean = true,
     val idleLatencyProtection: Boolean = false,
+    val landscape: Boolean = true,
 ) {
     fun normalized() =
         copy(

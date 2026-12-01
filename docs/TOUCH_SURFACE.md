@@ -16,7 +16,12 @@ The default area is full screen below 600 dp smallest width and bottom right
 (40% width, 45% height) on larger screens. Existing area preferences are retained.
 The area uses fractions of the usable screen, excluding controls and navigation
 edges. It follows the visible screen when rotated: bottom right stays bottom
-right. System rotation lock is respected. Unsaved editor changes survive
+right. The trackpad opens in immersive landscape by default, including when
+system auto-rotate is disabled, and supports both landscape directions. Turn
+off **Use landscape orientation** under **Area settings → Touch area** to
+follow system rotation and its lock. This preference is saved with Done;
+Cancel leaves it unchanged. It applies only to the trackpad activity and does
+not change Android's rotation settings. Unsaved editor changes survive
 rotation; active touch sequences are canceled when geometry changes.
 
 **Full controls** opens the existing trackpad/keyboard/sensor interface.
@@ -79,6 +84,12 @@ a Mac mini. The user confirmed browser navigation/zoom and improved initial
 pointer response after 5–10 seconds idle. Four rotations, outside/inside input,
 preview editing, cancellation, brightness restoration and a temporary phone
 viewport were checked. A simulated phone viewport is not a second tested phone.
+
+The portable 1.1.1 build was also installed on a Raddy P1 running Android 16.
+Bluetooth HID connection, Chinese UI, the default full phone touch area,
+landscape entry with system auto-rotate off, saved orientation choices and
+returning to the portrait launcher with system brightness control were checked.
+These checks do not measure end-to-end gesture latency on that phone.
 
 For four pause/swipe trials per setting, the interval from outgoing HID ACL to
 the controller completion notification was 15.779–243.413 ms with idle protection

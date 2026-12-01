@@ -57,6 +57,8 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
 
 - **Phone/tablet touch surface**: full screen or a movable, resizable area with
   corner presets, rotation-aware positioning and window-only dimming.
+- **Landscape on entry**: immersive trackpad display even when system auto-rotate
+  is off, with an option to follow system rotation instead.
 - **Browser gestures**: two-finger back/forward and conservative pinch-to-zoom
   using Mac shortcuts.
 - **Optional idle latency protection**: keeps the connection active while the

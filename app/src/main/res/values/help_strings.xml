@@ -50,7 +50,8 @@
         <item>Open Area settings → Touch area. Choose full screen, center or a corner.</item>
         <item>Drag the preview to move it; drag its corners to resize. Sliders provide finer control.</item>
         <item>Done saves changes; Cancel discards them. An unsaved draft survives screen rotation.</item>
-        <item>The area follows the visible screen: bottom right remains bottom right after rotation. System rotation lock is respected.</item>
+        <item>The trackpad opens full screen in landscape even with auto-rotate off. Turn off “Use landscape orientation” in Area settings to follow system rotation.</item>
+        <item>The area follows the visible screen: bottom right remains bottom right after rotation.</item>
         <item>Contacts starting outside the area are ignored. Moving an active finger out ends the gesture.</item>
     </string-array>
     <string-array name="help_palm_steps">

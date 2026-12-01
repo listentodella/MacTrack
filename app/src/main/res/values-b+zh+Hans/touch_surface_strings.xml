@@ -9,6 +9,8 @@
     <string name="touch_home">返回桌面</string>
     <string name="touch_settings_title">触控区域、手势与省电</string>
     <string name="touch_area_tab">触控区域</string>
+    <string name="touch_landscape">横屏使用</string>
+    <string name="touch_landscape_hint">进入触控板时自动横屏全屏显示，无需开启系统自动旋转，支持两个横屏方向。关闭后跟随系统旋转；点击“完成”生效。</string>
     <string name="touch_power_tab">手势与省电</string>
     <string name="touch_area_intro">大屏可把触控区放在角落，手掌放在桌面。小屏可选全屏；所有预设都能继续调整。</string>
     <string name="touch_full_screen">全屏</string>
@@ -24,7 +26,7 @@
     <string name="touch_height">高度</string>
     <string name="touch_horizontal">水平位置（左 → 右）</string>
     <string name="touch_vertical">垂直位置（上 → 下）</string>
-    <string name="touch_rotation_hint">旋转后保持相对画面的位置：右下角仍在右下角，大小随可用画面按比例变化。遵循系统旋转锁定。</string>
+    <string name="touch_rotation_hint">旋转后保持相对画面的位置：右下角仍在右下角，大小随可用画面按比例变化。关闭“横屏使用”后遵循系统旋转锁定。</string>
     <string name="touch_filter_hint">框外开始的触点不计入手势；操作手指滑出边界会结束本次操作。设备自身的防误触仍可能在应用收到触点前屏蔽输入。</string>
     <string name="touch_recommended">推荐区域</string>
     <string name="touch_reduce_idle">减少起步延迟</string>

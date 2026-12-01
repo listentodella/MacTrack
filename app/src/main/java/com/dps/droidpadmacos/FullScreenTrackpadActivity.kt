@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
@@ -102,6 +103,19 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     private val touchGate = TabletTouchGate()
     private var tabletGestureDownTime = 0L
 
+    private fun applyTrackpadOrientation() {
+        val orientation = if (tabletMode.landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        if (requestedOrientation != orientation) requestedOrientation = orientation
+    }
+
+    private fun hideSystemBars() {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
     private fun applyTabletBrightness() {
         window.attributes = window.attributes.apply {
             screenBrightness = tabletMode.brightnessOverride(
@@ -125,6 +139,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         windowFocused = hasFocus
+        if (hasFocus) hideSystemBars()
         applyTabletBrightness()
         if (!hasFocus) cancelCurrentTouch()
     }
@@ -134,6 +149,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         writer.println("${prefix}TabletMode active=$tabletModeActive editing=$editingTabletMode resumed=$activityResumed focused=$windowFocused brightness=${window.attributes.screenBrightness}")
         writer.println("${prefix}TabletMode settings=$tabletMode bounds=$padBounds controls=$tabletControlBounds")
         writer.println("${prefix}TabletMode surface=$tabletSurfaceBounds")
+        writer.println("${prefix}TrackpadWindow requestedOrientation=$requestedOrientation configurationOrientation=${resources.configuration.orientation}")
         writer.println("${prefix}TabletMode forwarded=${touchGate.forwardedEvents} ignored=${touchGate.ignoredEvents} canceled=${touchGate.canceledGestures} filtered=${touchGate.filteredEvents} rawPointers=${touchGate.lastRawPointerCount} dispatchedPointers=${touchGate.lastDispatchedPointerCount}")
         writer.println("${prefix}${viewModel.browserGestureDiagnostics()}")
         writer.println("${prefix}${viewModel.idleLatencyDiagnostics()}")
@@ -201,14 +217,12 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tabletMode = loadTabletMode(prefs, resources.configuration.smallestScreenWidthDp)
+        applyTrackpadOrientation()
         tabletModeActive = savedInstanceState?.getBoolean("tablet_mode_active", true) ?: true
 
         // Make full screen and keep screen on using modern WindowInsets APIs
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        hideSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         // Initialize air mouse sensor
@@ -248,6 +262,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
                         cancelCurrentTouch()
                         tabletMode = it
                         saveTabletMode(prefs, it)
+                        applyTrackpadOrientation()
                         applyTabletBrightness()
                     },
                     onTabletModeActiveChange = {

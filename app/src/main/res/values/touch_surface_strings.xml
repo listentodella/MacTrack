@@ -9,6 +9,8 @@
     <string name="touch_home">Home</string>
     <string name="touch_settings_title">Touch area, gestures and power</string>
     <string name="touch_area_tab">Touch area</string>
+    <string name="touch_landscape">Use landscape orientation</string>
+    <string name="touch_landscape_hint">Open the trackpad full screen in landscape, even with auto-rotate off. Either landscape direction is supported. Turn off to follow system rotation. Changes apply when you tap Done.</string>
     <string name="touch_power_tab">Gestures and power</string>
     <string name="touch_area_intro">On tablets, place the area in a corner and rest your palm on the desk. On phones, use the full screen. Every preset can be adjusted.</string>
     <string name="touch_full_screen">Full screen</string>
@@ -24,7 +26,7 @@
     <string name="touch_height">Height</string>
     <string name="touch_horizontal">Horizontal position (left → right)</string>
     <string name="touch_vertical">Vertical position (top → bottom)</string>
-    <string name="touch_rotation_hint">The area follows the visible screen when rotated: bottom right stays bottom right. Its size scales with the available space. System rotation lock is respected.</string>
+    <string name="touch_rotation_hint">The area follows the visible screen when rotated: bottom right stays bottom right. Its size scales with the available space. With landscape orientation off, system rotation lock is respected.</string>
     <string name="touch_filter_hint">Contacts starting outside the area are ignored. Moving an active finger out ends the gesture. Device palm rejection can still suppress touches before they reach the app.</string>
     <string name="touch_recommended">Recommended area</string>
     <string name="touch_reduce_idle">Reduce delay after idle</string>

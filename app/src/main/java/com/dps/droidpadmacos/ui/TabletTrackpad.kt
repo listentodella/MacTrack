@@ -58,6 +58,7 @@ fun loadTabletMode(prefs: SharedPreferences, smallestWidthDp: Int): TabletMode {
             pinchZoom = prefs.getBoolean("tablet_pinch_zoom", true),
             idleLatencyProtection =
                 prefs.getBoolean("tablet_idle_latency_protection", defaults.idleLatencyProtection),
+            landscape = prefs.getBoolean("tablet_landscape", true),
         )
         .normalized()
 }
@@ -75,6 +76,7 @@ private val TabletModeSaver =
                 it.twoFingerNavigation,
                 it.pinchZoom,
                 it.idleLatencyProtection,
+                it.landscape,
             )
         },
         restore = {
@@ -88,6 +90,7 @@ private val TabletModeSaver =
                     it[6] as Boolean,
                     it[7] as Boolean,
                     it[8] as Boolean,
+                    it.getOrNull(9) as? Boolean ?: true,
                 )
                 .normalized()
         },
@@ -106,6 +109,7 @@ fun saveTabletMode(prefs: SharedPreferences, mode: TabletMode) {
         .putBoolean("tablet_two_finger_navigation", s.twoFingerNavigation)
         .putBoolean("tablet_pinch_zoom", s.pinchZoom)
         .putBoolean("tablet_idle_latency_protection", s.idleLatencyProtection)
+        .putBoolean("tablet_landscape", s.landscape)
         .apply()
 }
 
@@ -279,6 +283,14 @@ private fun TabletModeEditor(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (selectedTab == 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.touch_landscape), Modifier.weight(1f))
+                            Switch(
+                                checked = draft.landscape,
+                                onCheckedChange = { draft = draft.copy(landscape = it) },
+                            )
+                        }
+                        Text(stringResource(R.string.touch_landscape_hint))
                         Text(stringResource(R.string.touch_area_intro))
                         FlowRow(
                             maxItemsInEachRow = 3,
