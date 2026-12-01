@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,12 +49,16 @@ class HelpActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpScreen(onBackPress: () -> Unit) {
-    var selectedLanguage by remember { mutableStateOf(HelpStrings.Language.ENGLISH) }
+    val locale = LocalConfiguration.current.locales[0]
+    var languageOverride by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedLanguage = HelpStrings.Language.values().firstOrNull {
+        it.code == (languageOverride ?: locale.language)
+    } ?: HelpStrings.Language.ENGLISH
     var showLanguageSelector by remember { mutableStateOf(false) }
     var expandedSections by remember { mutableStateOf(setOf<Int>()) }
     var searchQuery by remember { mutableStateOf("") }
 
-    val helpContent = HelpStrings.getHelpContent(selectedLanguage)
+    val helpContent = HelpStrings.getHelpContent(selectedLanguage, LocalContext.current)
 
     Scaffold(
         topBar = {
@@ -107,7 +115,7 @@ fun HelpScreen(onBackPress: () -> Unit) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        selectedLanguage = language
+                                        languageOverride = language.code
                                         showLanguageSelector = false
                                     }
                                     .padding(12.dp),
@@ -143,7 +151,7 @@ fun HelpScreen(onBackPress: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search help...") },
+                placeholder = { Text(stringResource(R.string.ui_search_help)) },
                 leadingIcon = { Text("🔍") },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -205,21 +213,21 @@ fun HelpScreen(onBackPress: () -> Unit) {
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Still need help?",
+                                text = stringResource(R.string.ui_still_help),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.extendedColors.onInfoContainer
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Check troubleshooting sections above or restart the app",
+                                text = stringResource(R.string.ui_help_troubleshoot),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.extendedColors.onInfoContainer,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "DroidPad v1.0 • Made with ❤️",
+                                text = stringResource(R.string.ui_help_footer),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.extendedColors.onInfoContainer.copy(alpha = 0.7f)
                             )

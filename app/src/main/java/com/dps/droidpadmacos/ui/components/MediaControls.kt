@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui.components
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -61,7 +63,7 @@ fun MediaControls(
         // Brightness control
         CollapsibleControl(
             icon = "☀️",
-            label = "Bright",
+            label = stringResource(R.string.ui_brightness),
             value = brightness,
             isExpanded = brightnessExpanded,
             onToggle = {
@@ -83,7 +85,7 @@ fun MediaControls(
         // Volume control
         CollapsibleControl(
             icon = "🔊",
-            label = "Volume",
+            label = stringResource(R.string.ui_volume),
             value = volume,
             isExpanded = volumeExpanded,
             onToggle = {

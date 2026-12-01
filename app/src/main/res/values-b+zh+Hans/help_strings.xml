@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_title">DroidPad 帮助与指南</string>
+    <string name="help_start">开始使用</string>
+    <string name="help_requirements_title">设备要求</string>
+    <string name="help_requirements_description">将安卓手机或平板变成 Mac 的蓝牙鼠标和键盘。</string>
+    <string name="help_pair_title">与 Mac 配对</string>
+    <string name="help_pair_description">将两台设备放在附近，并开启蓝牙。</string>
+    <string name="help_area">触控区与旋转</string>
+    <string name="help_placement_title">选择舒适的触控位置</string>
+    <string name="help_placement_description">平板可将触控区放到角落，让手掌搭在桌面上。</string>
+    <string name="help_palm_title">手掌接触的限制</string>
+    <string name="help_palm_description">应用按位置过滤触点，不会识别手掌形状。</string>
+    <string name="help_gestures">触摸手势</string>
+    <string name="help_basic_title">移动、点击与滚动</string>
+    <string name="help_basic_description">在生效区域内使用手势。</string>
+    <string name="help_browser_title">浏览器前进、后退与缩放</string>
+    <string name="help_browser_description">这些手势会向 Mac 当前应用发送快捷键。</string>
+    <string name="help_power">响应与省电</string>
+    <string name="help_idle_title">停顿后的起步延迟</string>
+    <string name="help_idle_description">如果连续滑动跟手，但停顿后第一次滑动迟滞，可以尝试连接保活。</string>
+    <string name="help_brightness_title">亮度与退出</string>
+    <string name="help_brightness_description">最低亮度仅作用于触控板窗口。</string>
+    <string name="help_keyboard">键盘与快捷键</string>
+    <string name="help_shortcuts_title">常用 Mac 快捷键</string>
+    <string name="help_shortcuts_description">完整界面提供快捷键和多种键盘布局。</string>
+    <string name="help_mouse">空中与桌面鼠标</string>
+    <string name="help_sensor_title">使用传感器模式</string>
+    <string name="help_sensor_description">打开“完整界面”选择鼠标模式。</string>
+    <string name="help_troubleshoot">故障排查</string>
+    <string name="help_connection_title">无法配对或重连</string>
+    <string name="help_connection_description">重置连接前，先检查设备状态。</string>
+    <string name="help_touch_title">手势或指针没有反应</string>
+    <string name="help_touch_description">确认 DroidPad 已连接且处于前台。</string>
+    <string name="help_language">语言</string>
+    <string name="help_locale_title">英文与简体中文</string>
+    <string name="help_locale_description">应用默认跟随 Android 系统语言。</string>
+    <string-array name="help_requirements_steps">
+        <item>需要 Android 10 及以上，且设备支持蓝牙 HID Device。</item>
+        <item>Mac 需要 macOS 10.12 及以上并支持蓝牙，无需安装配套程序。</item>
+        <item>只有空中鼠标模式需要陀螺仪。</item>
+    </string-array>
+    <string-array name="help_pair_steps">
+        <item>在 DroidPad 中点“连接”或“允许被发现”，按提示授予蓝牙权限并允许被发现。</item>
+        <item>在 Mac 上打开“系统设置 → 蓝牙”，连接“DroidPad Trackpad”。</item>
+        <item>请查找“DroidPad Trackpad”，它可能与安卓设备原来的名称不同。</item>
+        <item>完成配对后，可从最近连接的设备列表中选择 Mac 重连。</item>
+    </string-array>
+    <string-array name="help_placement_steps">
+        <item>打开“区域设置 → 触控区域”，选择全屏、居中或四角预设。</item>
+        <item>拖动预览框调整位置，拖动四角调整大小，也可用滑块微调。</item>
+        <item>点击“完成”保存，“取消”放弃；未保存的编辑草稿可在旋转后继续使用。</item>
+        <item>区域跟随当前画面：旋转后右下角仍是画面右下角，同时遵循系统旋转锁定。</item>
+        <item>从框外开始的触点会被忽略；操作手指滑出边界会结束当前手势。</item>
+    </string-array>
+    <string-array name="help_palm_steps">
+        <item>部分设备会在应用收到触点前，屏蔽大面积接触。</item>
+        <item>如果手掌贴屏后手指失效，可把区域移到边缘，让手掌放在桌面上。</item>
+        <item>此版本不包含针对特定设备的触控驱动调整。</item>
+    </string-array>
+    <string-array name="help_basic_steps">
+        <item>单指滑动移动指针，单指轻点执行左键单击。</item>
+        <item>单指按住片刻开始拖拽，抬指释放。</item>
+        <item>双指轻点执行右键，双指上下滑动滚动内容。</item>
+        <item>三指滑动可打开调度中心、显示桌面或切换桌面空间；四指横滑也可切换桌面空间。</item>
+    </string-array>
+    <string-array name="help_browser_steps">
+        <item>双指右滑后退、左滑前进，抬指时执行。</item>
+        <item>两指同时张开放大、同时合拢缩小；两根手指都需要移动。</item>
+        <item>缩放按档位调整页面比例，并非苹果原生触控板的连续缩放。</item>
+        <item>前进后退需要存在浏览历史；其他应用是否响应取决于其快捷键支持。</item>
+        <item>可在“区域设置 → 手势与省电”中分别关闭这两项功能。</item>
+    </string-array>
+    <string-array name="help_idle_steps">
+        <item>在“区域设置 → 手势与省电”中开启“减少起步延迟”。</item>
+        <item>触控板前台使用时，它会发送零位移鼠标报告，保持蓝牙连接活跃。</item>
+        <item>这会增加蓝牙耗电；进入设置、离开触控板或断开连接后停止。</item>
+        <item>效果因安卓设备和主机而异；没有改善时可以关闭。</item>
+    </string-array>
+    <string-array name="help_brightness_steps">
+        <item>打开设置、完整界面、桌面或其他应用后，亮度恢复为系统控制。</item>
+        <item>屏幕以 Android 允许的最低亮度保持开启，并非熄屏触控。</item>
+        <item>通过“完整界面”使用键盘和传感器模式，点击“触控界面”返回。</item>
+    </string-array>
+    <string-array name="help_shortcuts_steps">
+        <item>⌘C / ⌘V / ⌘X / ⌘Z：复制 / 粘贴 / 剪切 / 撤销。</item>
+        <item>⌘A / ⌘T / ⌘W / ⌘Q：全选 / 新建标签页 / 关闭窗口 / 退出应用。</item>
+        <item>⌘空格打开 Spotlight 搜索；切换应用使用 ⌘Tab。</item>
+        <item>可选择紧凑快捷键、QWERTY、数字、功能键或方向键布局。</item>
+        <item>切换界面语言不会改变 HID 按键编码或 Mac 输入法。</item>
+    </string-array>
+    <string-array name="help_sensor_steps">
+        <item>空中鼠标通过倾斜设备移动指针；桌面鼠标通过在桌面上移动设备来控制。</item>
+        <item>音量减：左键单击；音量加：右键单击。</item>
+        <item>连按两次音量减执行双击；长按切换拖拽。</item>
+        <item>可在设置中调整灵敏度。传感器支持情况和精度因设备而异。</item>
+    </string-array>
+    <string-array name="help_connection_steps">
+        <item>开启蓝牙，并在安卓上允许“附近的设备”权限。</item>
+        <item>如果旧配对导致无法连接，请在 Mac 上忽略“DroidPad Trackpad”后重新配对。</item>
+        <item>将设备放近，减少无线干扰和遮挡。</item>
+        <item>重置连接会移除已保存的配对，仅在需要时使用。</item>
+    </string-array>
+    <string-array name="help_touch_steps">
+        <item>检查手指是否从所选触控区内开始操作。</item>
+        <item>厂商的三指、四指系统手势可能抢占输入，可按需在系统设置中调整。</item>
+        <item>可切换全屏，以区分区域设置问题与设备触控限制。</item>
+        <item>连接失效时，可重新连接蓝牙或重启应用。</item>
+    </string-array>
+    <string-array name="help_locale_steps">
+        <item>Android 13 及以上可从“设置 → 语言”打开系统的应用语言选择。</item>
+        <item>较早版本可通过更改系统语言来切换应用语言。</item>
+        <item>也可通过帮助页上方的菜单单独选择帮助语言。</item>
+    </string-array>
+</resources>

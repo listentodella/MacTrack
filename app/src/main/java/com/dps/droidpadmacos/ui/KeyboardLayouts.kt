@@ -7,6 +7,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.dps.droidpadmacos.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,7 @@ fun FullQwertyKeyboard(
     scale: Float,
     onGestureInfo: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val keySize = (48.dp * scale)
     val spacing = (4.dp * scale)
 
@@ -59,7 +63,7 @@ fun FullQwertyKeyboard(
                     if (keyCode != HidConstants.KEY_NONE) {
                         viewModel.sendKeyPress(HidConstants.MOD_NONE, keyCode)
                     }
-                    onGestureInfo("Key: $key")
+                    onGestureInfo(context.getString(R.string.ui_key_feedback, key))
                 }
                 Spacer(Modifier.width(spacing))
             }
@@ -88,7 +92,7 @@ fun FullQwertyKeyboard(
                     if (keyCode != HidConstants.KEY_NONE) {
                         viewModel.sendKeyPress(HidConstants.MOD_NONE, keyCode)
                     }
-                    onGestureInfo("Key: $key")
+                    onGestureInfo(context.getString(R.string.ui_key_feedback, key))
                 }
                 Spacer(Modifier.width(spacing))
             }
@@ -117,7 +121,7 @@ fun FullQwertyKeyboard(
                     if (keyCode != HidConstants.KEY_NONE) {
                         viewModel.sendKeyPress(HidConstants.MOD_NONE, keyCode)
                     }
-                    onGestureInfo("Key: $key")
+                    onGestureInfo(context.getString(R.string.ui_key_feedback, key))
                 }
                 Spacer(Modifier.width(spacing))
             }
@@ -129,9 +133,9 @@ fun FullQwertyKeyboard(
             horizontalArrangement = Arrangement.Center
         ) {
             // Shift key
-            KeyButton("⇧", "Shift", keySize * 1.5f, theme) {
+            KeyButton("⇧", stringResource(R.string.ui_key_shift), keySize * 1.5f, theme) {
                 // Handle shift
-                onGestureInfo("Shift")
+                onGestureInfo(context.getString(R.string.ui_key_shift))
             }
             Spacer(Modifier.width(spacing))
 
@@ -150,15 +154,15 @@ fun FullQwertyKeyboard(
                     if (keyCode != HidConstants.KEY_NONE) {
                         viewModel.sendKeyPress(HidConstants.MOD_NONE, keyCode)
                     }
-                    onGestureInfo("Key: $key")
+                    onGestureInfo(context.getString(R.string.ui_key_feedback, key))
                 }
                 Spacer(Modifier.width(spacing))
             }
 
             // Backspace key
-            KeyButton("⌫", "Del", keySize * 1.5f, theme) {
+            KeyButton("⌫", stringResource(R.string.ui_del), keySize * 1.5f, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_BACKSPACE)
-                onGestureInfo("Backspace")
+                onGestureInfo(context.getString(R.string.ui_key_backspace))
             }
         }
 
@@ -178,9 +182,9 @@ fun FullQwertyKeyboard(
             Spacer(Modifier.width(spacing))
 
             // Space bar
-            KeyButton("Space", null, keySize * 4f, theme) {
+            KeyButton(stringResource(R.string.ui_key_space), null, keySize * 4f, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_SPACE)
-                onGestureInfo("Space")
+                onGestureInfo(context.getString(R.string.ui_key_space))
             }
             Spacer(Modifier.width(spacing))
 
@@ -189,9 +193,9 @@ fun FullQwertyKeyboard(
             }
             Spacer(Modifier.width(spacing))
 
-            KeyButton("↵", "Enter", keySize * 1.2f, theme) {
+            KeyButton("↵", stringResource(R.string.ui_enter), keySize * 1.2f, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_ENTER)
-                onGestureInfo("Enter")
+                onGestureInfo(context.getString(R.string.ui_enter))
             }
         }
     }
@@ -207,6 +211,7 @@ fun NumericKeypad(
     scale: Float,
     onGestureInfo: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val keySize = (64.dp * scale)
     val spacing = (6.dp * scale)
 
@@ -225,7 +230,7 @@ fun NumericKeypad(
                         "9" -> viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_9)
                         "/" -> viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_SLASH)
                     }
-                    onGestureInfo("Num: $key")
+                    onGestureInfo(context.getString(R.string.ui_num_feedback, key))
                 }
             }
         }
@@ -240,7 +245,7 @@ fun NumericKeypad(
                         "6" -> viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_6)
                         "*" -> viewModel.sendKeyPress(HidConstants.MOD_LEFT_SHIFT, HidConstants.KEY_8) // Shift+8 = '*'
                     }
-                    onGestureInfo("Num: $key")
+                    onGestureInfo(context.getString(R.string.ui_num_feedback, key))
                 }
             }
         }
@@ -255,7 +260,7 @@ fun NumericKeypad(
                         "3" -> viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_3)
                         "-" -> viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_MINUS)
                     }
-                    onGestureInfo("Num: $key")
+                    onGestureInfo(context.getString(R.string.ui_num_feedback, key))
                 }
             }
         }
@@ -264,23 +269,23 @@ fun NumericKeypad(
         Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
             KeyButton("0", null, keySize * 2 + spacing, theme) {
                 viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_0)
-                onGestureInfo("Num: 0")
+                onGestureInfo(context.getString(R.string.ui_num_feedback, "0"))
             }
             KeyButton(".", null, keySize, theme) {
                 viewModel.sendKeyPress(HidConstants.MOD_NONE, HidConstants.KEY_PERIOD)
-                onGestureInfo("Num: .")
+                onGestureInfo(context.getString(R.string.ui_num_feedback, "."))
             }
             KeyButton("+", null, keySize, theme) {
                 // Shift + '=' produces '+' on standard layouts
                 viewModel.sendKeyPress(HidConstants.MOD_LEFT_SHIFT, HidConstants.KEY_EQUAL)
-                onGestureInfo("Num: +")
+                onGestureInfo(context.getString(R.string.ui_num_feedback, "+"))
             }
         }
 
         // Enter key (full width)
-        KeyButton("Enter", null, keySize * 4 + spacing * 3, theme) {
+        KeyButton(stringResource(R.string.ui_enter), null, keySize * 4 + spacing * 3, theme) {
             viewModel.sendKeyPress(HidConstants.KEY_ENTER)
-            onGestureInfo("Enter")
+            onGestureInfo(context.getString(R.string.ui_enter))
         }
     }
 }
@@ -295,6 +300,7 @@ fun FunctionKeysLayout(
     scale: Float,
     onGestureInfo: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val keySize = (56.dp * scale)
     val spacing = (4.dp * scale)
 
@@ -351,21 +357,21 @@ fun FunctionKeysLayout(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            KeyButton("⏮", "Prev", keySize, theme) {
+            KeyButton("⏮", stringResource(R.string.ui_key_previous), keySize, theme) {
                 viewModel.sendPreviousTrack()
-                onGestureInfo("Previous Track")
+                onGestureInfo(context.getString(R.string.ui_key_previous_track))
             }
-            KeyButton("⏯", "Play", keySize, theme) {
+            KeyButton("⏯", stringResource(R.string.ui_key_play), keySize, theme) {
                 viewModel.sendPlayPause()
-                onGestureInfo("Play/Pause")
+                onGestureInfo(context.getString(R.string.ui_key_play_pause))
             }
-            KeyButton("⏭", "Next", keySize, theme) {
+            KeyButton("⏭", stringResource(R.string.ui_key_next), keySize, theme) {
                 viewModel.sendNextTrack()
-                onGestureInfo("Next Track")
+                onGestureInfo(context.getString(R.string.ui_key_next_track))
             }
-            KeyButton("🔇", "Mute", keySize, theme) {
+            KeyButton("🔇", stringResource(R.string.ui_key_mute), keySize, theme) {
                 viewModel.sendMute()
-                onGestureInfo("Mute")
+                onGestureInfo(context.getString(R.string.ui_key_mute))
             }
         }
 
@@ -374,21 +380,21 @@ fun FunctionKeysLayout(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            KeyButton("☀️+", "Bright+", keySize, theme) {
+            KeyButton("☀️+", stringResource(R.string.ui_key_bright_plus), keySize, theme) {
                 viewModel.sendBrightnessUp()
-                onGestureInfo("Brightness Up")
+                onGestureInfo(context.getString(R.string.ui_key_brightness_up))
             }
-            KeyButton("☀️−", "Bright-", keySize, theme) {
+            KeyButton("☀️−", stringResource(R.string.ui_key_bright_minus), keySize, theme) {
                 viewModel.sendBrightnessDown()
-                onGestureInfo("Brightness Down")
+                onGestureInfo(context.getString(R.string.ui_key_brightness_down))
             }
             KeyButton("🔊+", "Vol+", keySize, theme) {
                 viewModel.sendVolumeUp()
-                onGestureInfo("Volume Up")
+                onGestureInfo(context.getString(R.string.ui_key_volume_up))
             }
             KeyButton("🔊−", "Vol-", keySize, theme) {
                 viewModel.sendVolumeDown()
-                onGestureInfo("Volume Down")
+                onGestureInfo(context.getString(R.string.ui_key_volume_down))
             }
         }
     }
@@ -404,6 +410,7 @@ fun ArrowKeysLayout(
     scale: Float,
     onGestureInfo: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val keySize = (72.dp * scale)
     val spacing = (8.dp * scale)
 
@@ -414,14 +421,14 @@ fun ArrowKeysLayout(
     ) {
         // Navigation keys row 1
         Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-            KeyButton("Home", null, keySize * 1.2f, theme) {
-                onGestureInfo("Home")
+            KeyButton(stringResource(R.string.ui_key_home), null, keySize * 1.2f, theme) {
+                onGestureInfo(context.getString(R.string.ui_key_home))
             }
-            KeyButton("PgUp", "Page Up", keySize * 1.2f, theme) {
-                onGestureInfo("Page Up")
+            KeyButton("PgUp", stringResource(R.string.ui_key_page_up), keySize * 1.2f, theme) {
+                onGestureInfo(context.getString(R.string.ui_key_page_up))
             }
-            KeyButton("End", null, keySize * 1.2f, theme) {
-                onGestureInfo("End")
+            KeyButton(stringResource(R.string.ui_key_end), null, keySize * 1.2f, theme) {
+                onGestureInfo(context.getString(R.string.ui_key_end))
             }
         }
 
@@ -431,40 +438,40 @@ fun ArrowKeysLayout(
             verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             // Up arrow
-            KeyButton("↑", "Up", keySize, theme) {
+            KeyButton("↑", stringResource(R.string.ui_key_up), keySize, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_UP_ARROW)
-                onGestureInfo("Up Arrow")
+                onGestureInfo(context.getString(R.string.ui_key_up_arrow))
             }
 
             // Left, Down, Right
             Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                KeyButton("←", "Left", keySize, theme) {
+                KeyButton("←", stringResource(R.string.ui_key_left), keySize, theme) {
                     viewModel.sendKeyPress(HidConstants.KEY_LEFT_ARROW)
-                    onGestureInfo("Left Arrow")
+                    onGestureInfo(context.getString(R.string.ui_key_left_arrow))
                 }
-                KeyButton("↓", "Down", keySize, theme) {
+                KeyButton("↓", stringResource(R.string.ui_key_down), keySize, theme) {
                     viewModel.sendKeyPress(HidConstants.KEY_DOWN_ARROW)
-                    onGestureInfo("Down Arrow")
+                    onGestureInfo(context.getString(R.string.ui_key_down_arrow))
                 }
-                KeyButton("→", "Right", keySize, theme) {
+                KeyButton("→", stringResource(R.string.ui_key_right), keySize, theme) {
                     viewModel.sendKeyPress(HidConstants.KEY_RIGHT_ARROW)
-                    onGestureInfo("Right Arrow")
+                    onGestureInfo(context.getString(R.string.ui_key_right_arrow))
                 }
             }
         }
 
         // Navigation keys row 2
         Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-            KeyButton("Del", "Delete", keySize * 1.2f, theme) {
+            KeyButton(stringResource(R.string.ui_del), stringResource(R.string.ui_delete), keySize * 1.2f, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_BACKSPACE)
-                onGestureInfo("Delete")
+                onGestureInfo(context.getString(R.string.ui_delete))
             }
-            KeyButton("PgDn", "Page Down", keySize * 1.2f, theme) {
-                onGestureInfo("Page Down")
+            KeyButton("PgDn", stringResource(R.string.ui_key_page_down), keySize * 1.2f, theme) {
+                onGestureInfo(context.getString(R.string.ui_key_page_down))
             }
-            KeyButton("Tab", null, keySize * 1.2f, theme) {
+            KeyButton(stringResource(R.string.ui_key_tab), null, keySize * 1.2f, theme) {
                 viewModel.sendKeyPress(HidConstants.KEY_TAB)
-                onGestureInfo("Tab")
+                onGestureInfo(context.getString(R.string.ui_key_tab))
             }
         }
     }

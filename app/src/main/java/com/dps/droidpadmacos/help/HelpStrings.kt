@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.help
 
+import android.content.Context
+
 /**
  * Multilingual help content for DroidPad
  * Supports: English, Spanish, French, German, Chinese, Japanese, Korean, Portuguese, Russian, Arabic
@@ -11,7 +13,7 @@ object HelpStrings {
         SPANISH("es", "Español", "🇪🇸"),
         FRENCH("fr", "Français", "🇫🇷"),
         GERMAN("de", "Deutsch", "🇩🇪"),
-        CHINESE("zh", "中文", "🇨🇳"),
+        CHINESE("zh", "简体中文", "🇨🇳"),
         JAPANESE("ja", "日本語", "🇯🇵"),
         KOREAN("ko", "한국어", "🇰🇷"),
         PORTUGUESE("pt", "Português", "🇵🇹"),
@@ -37,13 +39,13 @@ object HelpStrings {
         val steps: List<String>? = null
     )
 
-    fun getHelpContent(language: Language): HelpContent {
+    fun getHelpContent(language: Language, context: Context): HelpContent {
         return when (language) {
-            Language.ENGLISH -> getEnglishContent()
+            Language.ENGLISH -> LocalizedHelp.content(context, language)
             Language.SPANISH -> getSpanishContent()
             Language.FRENCH -> getFrenchContent()
             Language.GERMAN -> getGermanContent()
-            Language.CHINESE -> getChineseContent()
+            Language.CHINESE -> LocalizedHelp.content(context, language)
             Language.JAPANESE -> getJapaneseContent()
             Language.KOREAN -> getKoreanContent()
             Language.PORTUGUESE -> getPortugueseContent()
@@ -417,7 +419,6 @@ object HelpStrings {
     // Simplified versions for other languages - can be expanded
     private fun getFrenchContent() = getEnglishContent().copy(title = "Aide et Guide DroidPad")
     private fun getGermanContent() = getEnglishContent().copy(title = "DroidPad Hilfe & Anleitung")
-    private fun getChineseContent() = getEnglishContent().copy(title = "DroidPad 帮助与指南")
     private fun getJapaneseContent() = getEnglishContent().copy(title = "DroidPad ヘルプ＆ガイド")
     private fun getKoreanContent() = getEnglishContent().copy(title = "DroidPad 도움말 및 가이드")
     private fun getPortugueseContent() = getEnglishContent().copy(title = "Ajuda e Guia do DroidPad")

@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -124,7 +125,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
             // Logo with scale and fade animation
             Image(
                 painter = painterResource(id = R.drawable.splash_logo),
-                contentDescription = "DroidPad Logo",
+                contentDescription = stringResource(R.string.ui_logo),
                 modifier = Modifier
                     .size(200.dp)
                     .graphicsLayer {
@@ -142,7 +143,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "INITIALIZING",
+                    text = stringResource(R.string.ui_initializing),
                     fontSize = 14.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,

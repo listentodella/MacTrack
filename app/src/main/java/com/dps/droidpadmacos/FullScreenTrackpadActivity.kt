@@ -999,7 +999,7 @@ private fun DeskMouseScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Disable",
+                        text = stringResource(R.string.ui_disable),
                         fontSize = 16.sp,
                         color = Color.White,
                         fontWeight = FontWeight.Medium
@@ -1051,7 +1051,7 @@ private fun DeskMouseScreen(
 
             // Title
             Text(
-                text = "Desk Mouse Active",
+                text = stringResource(R.string.ui_desk_active),
                 fontSize = 32.sp,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
@@ -1074,11 +1074,11 @@ private fun DeskMouseScreen(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AirMouseInstructionItem("🖱️", "Move phone on desk", "Move cursor")
-                    AirMouseInstructionItem("Vol−", "Single press", "Left click")
-                    AirMouseInstructionItem("Vol+", "Single press", "Right click")
-                    AirMouseInstructionItem("Vol−", "Double press", "Double click")
-                    AirMouseInstructionItem("Vol−", "Long press", "Toggle drag")
+                    AirMouseInstructionItem("🖱️", stringResource(R.string.ui_move_on_desk), stringResource(R.string.ui_move_cursor))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_single_press), stringResource(R.string.ui_left_click))
+                    AirMouseInstructionItem("Vol+", stringResource(R.string.ui_single_press), stringResource(R.string.ui_right_click))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_double_press), stringResource(R.string.ui_double_click))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_long_press), stringResource(R.string.ui_toggle_drag))
                 }
             }
 
@@ -1088,17 +1088,17 @@ private fun DeskMouseScreen(
             ) {
                 AirMouseActionButton(
                     icon = "⌘C",
-                    label = "Copy",
+                    label = stringResource(R.string.ui_copy),
                     onClick = { viewModel.sendCopy() }
                 )
                 AirMouseActionButton(
                     icon = "⌘V",
-                    label = "Paste",
+                    label = stringResource(R.string.ui_paste),
                     onClick = { viewModel.sendPaste() }
                 )
                 AirMouseActionButton(
                     icon = "⌘Z",
-                    label = "Undo",
+                    label = stringResource(R.string.ui_undo),
                     onClick = { viewModel.sendUndo() }
                 )
             }
@@ -1193,7 +1193,7 @@ private fun AirMouseScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Disable",
+                        text = stringResource(R.string.ui_disable),
                         fontSize = 16.sp,
                         color = Color.White,
                         fontWeight = FontWeight.Medium
@@ -1245,7 +1245,7 @@ private fun AirMouseScreen(
 
             // Title
             Text(
-                text = "Air Mouse Active",
+                text = stringResource(R.string.ui_air_active),
                 fontSize = 32.sp,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
@@ -1268,11 +1268,11 @@ private fun AirMouseScreen(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AirMouseInstructionItem("🎯", "Tilt phone", "Move cursor")
-                    AirMouseInstructionItem("Vol−", "Single press", "Left click")
-                    AirMouseInstructionItem("Vol+", "Single press", "Right click")
-                    AirMouseInstructionItem("Vol−", "Double press", "Double click")
-                    AirMouseInstructionItem("Vol−", "Long press", "Toggle drag")
+                    AirMouseInstructionItem("🎯", stringResource(R.string.ui_tilt_phone), stringResource(R.string.ui_move_cursor))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_single_press), stringResource(R.string.ui_left_click))
+                    AirMouseInstructionItem("Vol+", stringResource(R.string.ui_single_press), stringResource(R.string.ui_right_click))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_double_press), stringResource(R.string.ui_double_click))
+                    AirMouseInstructionItem("Vol−", stringResource(R.string.ui_long_press), stringResource(R.string.ui_toggle_drag))
                 }
             }
 
@@ -1282,17 +1282,17 @@ private fun AirMouseScreen(
             ) {
                 AirMouseActionButton(
                     icon = "⌘C",
-                    label = "Copy",
+                    label = stringResource(R.string.ui_copy),
                     onClick = { viewModel.sendCopy() }
                 )
                 AirMouseActionButton(
                     icon = "⌘V",
-                    label = "Paste",
+                    label = stringResource(R.string.ui_paste),
                     onClick = { viewModel.sendPaste() }
                 )
                 AirMouseActionButton(
                     icon = "⌘Z",
-                    label = "Undo",
+                    label = stringResource(R.string.ui_undo),
                     onClick = { viewModel.sendUndo() }
                 )
             }
@@ -1820,7 +1820,7 @@ fun FullScreenTrackpad(
                                     )
                             )
                             Text(
-                                text = "Connected",
+                                text = stringResource(R.string.ui_connected),
                                 fontSize = 14.sp,
                                 color = MaterialTheme.extendedColors.onSuccessContainer,
                                 fontWeight = FontWeight.Medium
@@ -1906,48 +1906,48 @@ fun FullScreenTrackpad(
                             ) {
                                 // Row 1: Shortcuts
                                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.keyboardSpacing())) {
-                                    KeyboardKey("⌘C", "Copy") {
+                                    KeyboardKey("⌘C", stringResource(R.string.ui_copy)) {
                                         viewModel.sendCopy()
-                                        gestureInfo = "Copy (⌘C)"
+                                        gestureInfo = context.getString(R.string.ui_shortcut_feedback, context.getString(R.string.ui_copy), "⌘C")
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘V", "Paste") {
+                                    KeyboardKey("⌘V", stringResource(R.string.ui_paste)) {
                                         viewModel.sendPaste()
-                                        gestureInfo = "Paste (⌘V)"
+                                        gestureInfo = context.getString(R.string.ui_shortcut_feedback, context.getString(R.string.ui_paste), "⌘V")
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘X", "Cut") {
+                                    KeyboardKey("⌘X", stringResource(R.string.ui_cut)) {
                                         viewModel.sendCut()
-                                        gestureInfo = "Cut (⌘X)"
+                                        gestureInfo = context.getString(R.string.ui_shortcut_feedback, context.getString(R.string.ui_cut), "⌘X")
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘Z", "Undo") {
+                                    KeyboardKey("⌘Z", stringResource(R.string.ui_undo)) {
                                         viewModel.sendUndo()
-                                        gestureInfo = "Undo (⌘Z)"
+                                        gestureInfo = context.getString(R.string.ui_shortcut_feedback, context.getString(R.string.ui_undo), "⌘Z")
                                         showInfo = true
                                     }
                                 }
 
                                 // Row 2: Actions
                                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.keyboardSpacing())) {
-                                    KeyboardKey("⌘A", "All") {
+                                    KeyboardKey("⌘A", stringResource(R.string.ui_all)) {
                                         viewModel.sendSelectAll()
-                                        gestureInfo = "Select All"
+                                        gestureInfo = context.getString(R.string.ui_select_all)
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘T", "Tab") {
+                                    KeyboardKey("⌘T", stringResource(R.string.ui_tab)) {
                                         viewModel.sendNewTab()
-                                        gestureInfo = "New Tab"
+                                        gestureInfo = context.getString(R.string.ui_new_tab)
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘W", "Close") {
+                                    KeyboardKey("⌘W", stringResource(R.string.ui_close)) {
                                         viewModel.sendCloseWindow()
-                                        gestureInfo = "Close Window"
+                                        gestureInfo = context.getString(R.string.ui_close_window)
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘Q", "Quit") {
+                                    KeyboardKey("⌘Q", stringResource(R.string.ui_quit)) {
                                         viewModel.sendQuitApp()
-                                        gestureInfo = "Quit App"
+                                        gestureInfo = context.getString(R.string.ui_quit_app)
                                         showInfo = true
                                     }
                                 }
@@ -1956,20 +1956,20 @@ fun FullScreenTrackpad(
                                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.keyboardSpacing())) {
                                     KeyboardKey("ESC", null) {
                                         viewModel.sendKeyPress(HidConstants.KEY_ESCAPE)
-                                        gestureInfo = "Escape"
+                                        gestureInfo = context.getString(R.string.ui_escape)
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌫", "Del") {
+                                    KeyboardKey("⌫", stringResource(R.string.ui_del)) {
                                         viewModel.sendKeyPress(HidConstants.KEY_BACKSPACE)
-                                        gestureInfo = "Delete"
+                                        gestureInfo = context.getString(R.string.ui_delete)
                                         showInfo = true
                                     }
-                                    KeyboardKey("↵", "Enter") {
+                                    KeyboardKey("↵", stringResource(R.string.ui_enter)) {
                                         viewModel.sendKeyPress(HidConstants.KEY_ENTER)
-                                        gestureInfo = "Enter"
+                                        gestureInfo = context.getString(R.string.ui_enter)
                                         showInfo = true
                                     }
-                                    KeyboardKey("⌘Sp", "Spot") {
+                                    KeyboardKey("⌘Sp", stringResource(R.string.ui_spot)) {
                                         viewModel.sendSpotlight()
                                         gestureInfo = "Spotlight"
                                         showInfo = true
@@ -1980,41 +1980,41 @@ fun FullScreenTrackpad(
                                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.keyboardSpacing())) {
                                     KeyboardKey("MC", null) {
                                         viewModel.sendMissionControl()
-                                        gestureInfo = "Mission Control"
+                                        gestureInfo = context.getString(R.string.ui_mission_control)
                                         showInfo = true
                                     }
-                                    KeyboardKey("Apps", null) {
+                                    KeyboardKey(stringResource(R.string.ui_apps), null) {
                                         viewModel.sendAppSwitcher()
-                                        gestureInfo = "App Switcher"
+                                        gestureInfo = context.getString(R.string.ui_app_switcher)
                                         showInfo = true
                                     }
                                     if (airMouseSensor?.isAvailable() == true) {
-                                        KeyboardKey("Air", if (airMouseEnabled) "ON" else "OFF") {
+                                        KeyboardKey("Air", if (airMouseEnabled) stringResource(R.string.ui_on) else stringResource(R.string.ui_off)) {
                                             airMouseEnabled = !airMouseEnabled
                                             onAirMouseToggle(airMouseEnabled)
                                             onAirMouseEnabledChanged(airMouseEnabled)
                                             if (airMouseEnabled) {
                                                 showAirMouseScreen = true
                                             }
-                                            gestureInfo = if (airMouseEnabled) "Air Mouse ON" else "Air Mouse OFF"
+                                            gestureInfo = if (airMouseEnabled) context.getString(R.string.ui_air_on) else context.getString(R.string.ui_air_off)
                                 showInfo = true
                             }
                         } else {
                             KeyboardKey("Desk", null) {
                                 viewModel.sendShowDesktop()
-                                gestureInfo = "Show Desktop"
+                                gestureInfo = context.getString(R.string.ui_show_desktop)
                                 showInfo = true
                             }
                         }
                         if (deskMouseSensor?.isAvailable() == true) {
-                            KeyboardKey("Desk", if (deskMouseEnabled) "ON" else "OFF") {
+                            KeyboardKey("Desk", if (deskMouseEnabled) stringResource(R.string.ui_on) else stringResource(R.string.ui_off)) {
                                 deskMouseEnabled = !deskMouseEnabled
                                 onDeskMouseToggle(deskMouseEnabled)
                                 onDeskMouseEnabledChanged(deskMouseEnabled)
                                 if (deskMouseEnabled) {
                                     showDeskMouseScreen = true
                                 }
-                                gestureInfo = if (deskMouseEnabled) "Desk Mouse ON" else "Desk Mouse OFF"
+                                gestureInfo = if (deskMouseEnabled) context.getString(R.string.ui_desk_on) else context.getString(R.string.ui_desk_off)
                                 showInfo = true
                             }
                         } else {
@@ -2028,9 +2028,9 @@ fun FullScreenTrackpad(
                                 backgroundMode = (backgroundMode + 1) % 3
                                 onBackgroundModeChanged(backgroundMode)
                                 gestureInfo = when (backgroundMode) {
-                                    0 -> "Gradient"
-                                    1 -> "Solid"
-                                    else -> "Grid"
+                                    0 -> context.getString(R.string.ui_gradient)
+                                    1 -> context.getString(R.string.ui_solid)
+                                    else -> context.getString(R.string.ui_grid)
                                 }
                                 showInfo = true
                             }
@@ -2090,7 +2090,7 @@ fun FullScreenTrackpad(
                         else -> {
                             // Fallback to compact layout
                             Text(
-                                "Custom layouts coming soon",
+                                stringResource(R.string.ui_custom_soon),
                                 modifier = Modifier.padding(16.dp),
                                 color = Color.White
                             )
@@ -2127,33 +2127,33 @@ fun FullScreenTrackpad(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Desk Mouse Mode",
+                            text = stringResource(R.string.ui_desk_mode),
                             fontSize = 20.sp,
                             color = MaterialTheme.extendedColors.success,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Move phone on desk to move cursor",
+                            text = stringResource(R.string.ui_desk_mode_hint),
                             fontSize = 16.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Vol− = Click • Vol+ = Right Click",
+                            text = stringResource(R.string.ui_volume_clicks),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
                         )
                         Text(
-                            text = "Vol− (2x) = Double Click",
+                            text = stringResource(R.string.ui_volume_double),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
                         )
                         Text(
-                            text = "Vol− (long) = Toggle Drag",
+                            text = stringResource(R.string.ui_volume_drag),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
@@ -2166,33 +2166,33 @@ fun FullScreenTrackpad(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Air Mouse Mode",
+                            text = stringResource(R.string.ui_air_mode),
                             fontSize = 20.sp,
                             color = MaterialTheme.extendedColors.success,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Tilt phone to move cursor",
+                            text = stringResource(R.string.ui_air_mode_hint),
                             fontSize = 16.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Vol− = Click • Vol+ = Right Click",
+                            text = stringResource(R.string.ui_volume_clicks),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
                         )
                         Text(
-                            text = "Vol− (2x) = Double Click",
+                            text = stringResource(R.string.ui_volume_double),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
                         )
                         Text(
-                            text = "Vol− (long) = Toggle Drag",
+                            text = stringResource(R.string.ui_volume_drag),
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Normal
@@ -2207,7 +2207,7 @@ fun FullScreenTrackpad(
                             )
                             Spacer(modifier = Modifier.height(Dimens.spacingMedium()))
                             Text(
-                                text = "Touch anywhere to begin",
+                                text = stringResource(R.string.ui_touch_begin),
                                 fontSize = Dimens.gestureHintTextSize(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
@@ -2231,7 +2231,7 @@ fun FullScreenTrackpad(
                 // Brightness control for Mac
                 CollapsibleControl(
                     icon = "☀️",
-                    label = "Bright",
+                    label = stringResource(R.string.ui_brightness),
                     value = brightness,
                     onValueChange = { newValue ->
                         brightness = newValue
@@ -2258,7 +2258,7 @@ fun FullScreenTrackpad(
                 // Volume control for Mac
                 CollapsibleControl(
                     icon = "🔊",
-                    label = "Volume",
+                    label = stringResource(R.string.ui_volume),
                     value = volume,
                     onValueChange = { newValue ->
                         volume = newValue
@@ -2299,13 +2299,13 @@ fun FullScreenTrackpad(
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                GestureGuideItem("1👆", "Move")
-                GestureGuideItem("👆", "Click")
-                GestureGuideItem("2👆", "Right")
-                GestureGuideItem("2⇅", "Scroll")
-                GestureGuideItem("3⬆", "Mission")
-                GestureGuideItem("3⬇", "Desktop")
-                GestureGuideItem("3⬅➡", "Spaces")
+                GestureGuideItem("1👆", stringResource(R.string.ui_move))
+                GestureGuideItem("👆", stringResource(R.string.ui_click))
+                GestureGuideItem("2👆", stringResource(R.string.ui_right))
+                GestureGuideItem("2⇅", stringResource(R.string.ui_scroll))
+                GestureGuideItem("3⬆", stringResource(R.string.ui_mission))
+                GestureGuideItem("3⬇", stringResource(R.string.ui_desktop))
+                GestureGuideItem("3⬅➡", stringResource(R.string.ui_spaces))
             }
         }
     }
@@ -2391,7 +2391,7 @@ fun FullScreenTrackpad(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                     Text(
-                        "Select Keyboard Layout",
+                        stringResource(R.string.ui_select_layout),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -2400,8 +2400,8 @@ fun FullScreenTrackpad(
 
                     LayoutSelectorItemLocal(
                         icon = "⌨️",
-                        label = "Compact Shortcuts",
-                        description = "Quick Mac shortcuts",
+                        label = stringResource(R.string.ui_compact_shortcuts),
+                        description = stringResource(R.string.ui_quick_mac_shortcuts),
                         isSelected = selectedKeyboardLayout == KeyboardLayout.COMPACT,
                         onClick = {
                             selectedKeyboardLayout = KeyboardLayout.COMPACT
@@ -2412,8 +2412,8 @@ fun FullScreenTrackpad(
 
                     LayoutSelectorItemLocal(
                         icon = "🔤",
-                        label = "Full QWERTY",
-                        description = "Complete keyboard for typing",
+                        label = stringResource(R.string.ui_full_qwerty),
+                        description = stringResource(R.string.ui_complete_keyboard),
                         isSelected = selectedKeyboardLayout == KeyboardLayout.FULL_QWERTY,
                         onClick = {
                             selectedKeyboardLayout = KeyboardLayout.FULL_QWERTY
@@ -2424,8 +2424,8 @@ fun FullScreenTrackpad(
 
                     LayoutSelectorItemLocal(
                         icon = "🔢",
-                        label = "Numeric Keypad",
-                        description = "Calculator-style numbers",
+                        label = stringResource(R.string.ui_numeric_keypad),
+                        description = stringResource(R.string.ui_calculator_numbers),
                         isSelected = selectedKeyboardLayout == KeyboardLayout.NUMERIC,
                         onClick = {
                             selectedKeyboardLayout = KeyboardLayout.NUMERIC
@@ -2436,8 +2436,8 @@ fun FullScreenTrackpad(
 
                     LayoutSelectorItemLocal(
                         icon = "Fn",
-                        label = "Function Keys",
-                        description = "F1-F12 & media controls",
+                        label = stringResource(R.string.ui_function_keys),
+                        description = stringResource(R.string.ui_function_media),
                         isSelected = selectedKeyboardLayout == KeyboardLayout.FUNCTION_KEYS,
                         onClick = {
                             selectedKeyboardLayout = KeyboardLayout.FUNCTION_KEYS
@@ -2448,8 +2448,8 @@ fun FullScreenTrackpad(
 
                     LayoutSelectorItemLocal(
                         icon = "⬆️",
-                        label = "Arrow Keys",
-                        description = "Navigation keys",
+                        label = stringResource(R.string.ui_arrow_keys),
+                        description = stringResource(R.string.ui_navigation_keys),
                         isSelected = selectedKeyboardLayout == KeyboardLayout.ARROWS,
                         onClick = {
                             selectedKeyboardLayout = KeyboardLayout.ARROWS

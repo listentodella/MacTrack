@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.dps.droidpadmacos.R
 import com.dps.droidpadmacos.util.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +70,7 @@ class BluetoothHidService private constructor(private val context: Context) {
                     connectedDevice = device
                     mouseReporter.setConnected(device != null)
                     _connectionState.value = ConnectionState.Connected(
-                        device?.name ?: "Unknown",
+                        device?.name ?: context.getString(R.string.ui_unknown_device),
                         device?.address ?: ""
                     )
                 }
@@ -146,7 +147,7 @@ class BluetoothHidService private constructor(private val context: Context) {
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
                 Logger.e(TAG, "BLUETOOTH_CONNECT permission not granted")
-                _connectionState.value = ConnectionState.Error("Bluetooth permissions required")
+                _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_permissions))
             }
             granted
         } else {
@@ -157,7 +158,7 @@ class BluetoothHidService private constructor(private val context: Context) {
     fun initialize() {
         try {
             if (bluetoothAdapter == null) {
-                val errorMsg = "Bluetooth is not supported on this device"
+                val errorMsg = context.getString(R.string.ui_bluetooth_unsupported)
                 Logger.e(TAG, errorMsg)
                 _connectionState.value = ConnectionState.Error(errorMsg)
                 return
@@ -168,7 +169,7 @@ class BluetoothHidService private constructor(private val context: Context) {
             }
 
             if (!bluetoothAdapter.isEnabled) {
-                val errorMsg = "Bluetooth is currently disabled. Please enable it in Settings."
+                val errorMsg = context.getString(R.string.ui_bluetooth_disabled)
                 Logger.w(TAG, errorMsg)
                 _connectionState.value = ConnectionState.Error(errorMsg)
                 return
@@ -180,7 +181,7 @@ class BluetoothHidService private constructor(private val context: Context) {
                 Logger.d(TAG, "Set Bluetooth name to: ${HidConstants.DEVICE_NAME}")
             } catch (e: SecurityException) {
                 Logger.e(TAG, "Security exception while setting Bluetooth name - missing permissions?", e)
-                _connectionState.value = ConnectionState.Error("Bluetooth permissions required")
+                _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_permissions))
                 return
             } catch (e: Exception) {
                 Logger.e(TAG, "Failed to set Bluetooth name", e)
@@ -191,20 +192,20 @@ class BluetoothHidService private constructor(private val context: Context) {
             try {
                 val result = bluetoothAdapter.getProfileProxy(context, profileListener, BluetoothProfile.HID_DEVICE)
                 if (!result) {
-                    val errorMsg = "Failed to get Bluetooth HID profile"
+                    val errorMsg = context.getString(R.string.ui_hid_profile_failed)
                     Logger.e(TAG, errorMsg)
                     _connectionState.value = ConnectionState.Error(errorMsg)
                 }
             } catch (e: SecurityException) {
                 Logger.e(TAG, "Security exception while getting HID profile", e)
-                _connectionState.value = ConnectionState.Error("Bluetooth permissions required")
+                _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_permissions))
             } catch (e: Exception) {
                 Logger.e(TAG, "Unexpected error during HID profile initialization", e)
-                _connectionState.value = ConnectionState.Error("Failed to initialize Bluetooth: ${e.message}")
+                _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_init_failed, e.localizedMessage ?: context.getString(R.string.ui_unknown_error)))
             }
         } catch (e: Exception) {
             Logger.e(TAG, "Critical error during Bluetooth initialization", e)
-            _connectionState.value = ConnectionState.Error("Bluetooth initialization failed: ${e.message}")
+            _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_init_failed, e.localizedMessage ?: context.getString(R.string.ui_unknown_error)))
         }
     }
 
@@ -216,7 +217,7 @@ class BluetoothHidService private constructor(private val context: Context) {
 
             val device = hidDevice
             if (device == null) {
-                val errorMsg = "HID Device profile not available. Please wait for Bluetooth initialization."
+                val errorMsg = context.getString(R.string.ui_hid_not_ready)
                 Logger.e(TAG, errorMsg)
                 _connectionState.value = ConnectionState.Error(errorMsg)
                 return false
@@ -241,24 +242,24 @@ class BluetoothHidService private constructor(private val context: Context) {
             Logger.d(TAG, "Registration result: $result")
 
             if (!result) {
-                val errorMsg = "Failed to register HID device with system"
+                val errorMsg = context.getString(R.string.ui_hid_register_failed)
                 Logger.e(TAG, errorMsg)
                 _connectionState.value = ConnectionState.Error(errorMsg)
             }
 
             result
         } catch (e: SecurityException) {
-            val errorMsg = "Bluetooth permissions required for HID registration"
+            val errorMsg = context.getString(R.string.ui_hid_permissions)
             Logger.e(TAG, errorMsg, e)
             _connectionState.value = ConnectionState.Error(errorMsg)
             false
         } catch (e: IllegalStateException) {
-            val errorMsg = "Bluetooth is in invalid state for registration"
+            val errorMsg = context.getString(R.string.ui_hid_invalid_state)
             Logger.e(TAG, errorMsg, e)
             _connectionState.value = ConnectionState.Error(errorMsg)
             false
         } catch (e: Exception) {
-            val errorMsg = "Unexpected error during HID registration: ${e.message}"
+            val errorMsg = context.getString(R.string.ui_hid_register_error, e.localizedMessage ?: context.getString(R.string.ui_unknown_error))
             Logger.e(TAG, errorMsg, e)
             _connectionState.value = ConnectionState.Error(errorMsg)
             false
@@ -297,11 +298,11 @@ class BluetoothHidService private constructor(private val context: Context) {
             hidDev.connect(device)
         } catch (e: SecurityException) {
             Logger.e(TAG, "Security exception during connection - missing permissions?", e)
-            _connectionState.value = ConnectionState.Error("Bluetooth permissions required")
+            _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_bluetooth_permissions))
             false
         } catch (e: Exception) {
             Logger.e(TAG, "Error connecting to device", e)
-            _connectionState.value = ConnectionState.Error("Connection failed: ${e.message}")
+            _connectionState.value = ConnectionState.Error(context.getString(R.string.ui_connection_failed, e.localizedMessage ?: context.getString(R.string.ui_unknown_error)))
             false
         }
     }

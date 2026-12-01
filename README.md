@@ -1,5 +1,7 @@
 # DroidPad - Android Trackpad for macOS
 
+[简体中文说明](README.zh-CN.md)
+
 <div align="center">
 
 ![DroidPad](https://img.shields.io/badge/Platform-Android-green) ![Kotlin](https://img.shields.io/badge/Language-Kotlin-blue) ![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-orange) ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -60,6 +62,9 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
 - **Optional idle latency protection**: keeps the connection active while the
   touch surface is in use, for devices that lag after a pause. Uses more
   Bluetooth power and is disabled by default.
+- **English and Simplified Chinese UI**: follows the system language, with an
+  app-language selector on Android 13+. Includes localized settings, pairing,
+  notifications and help. See [localization](docs/LOCALIZATION.md).
 
 See [Touch surface on phones and tablets](docs/TOUCH_SURFACE.md) for setup,
 compatibility limits and validation details.

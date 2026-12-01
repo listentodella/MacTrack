@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui.screens
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -73,7 +75,7 @@ private fun AirMouseHeader(onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Air Mouse Mode",
+            text = stringResource(R.string.ui_air_mode),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -111,7 +113,7 @@ private fun AirMouseInstructions() {
         )
 
         Text(
-            text = "Tilt your phone to move the cursor",
+            text = stringResource(R.string.ui_air_tilt_hint),
             fontSize = 20.sp,
             color = Color.White,
             textAlign = TextAlign.Center,
@@ -128,15 +130,15 @@ private fun AirMouseInstructions() {
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                InstructionRow("⬆️", "Tilt up = Move cursor up")
-                InstructionRow("⬇️", "Tilt down = Move cursor down")
-                InstructionRow("⬅️", "Tilt left = Move cursor left")
-                InstructionRow("➡️", "Tilt right = Move cursor right")
+                InstructionRow("⬆️", stringResource(R.string.ui_tilt_up))
+                InstructionRow("⬇️", stringResource(R.string.ui_tilt_down))
+                InstructionRow("⬅️", stringResource(R.string.ui_tilt_left))
+                InstructionRow("➡️", stringResource(R.string.ui_tilt_right))
             }
         }
 
         Text(
-            text = "Press Volume Down to exit",
+            text = stringResource(R.string.ui_volume_exit),
             fontSize = 16.sp,
             color = Color(0xFFFFEB3B),
             fontWeight = FontWeight.Bold
@@ -167,7 +169,7 @@ private fun InstructionRow(icon: String, text: String) {
 @Composable
 private fun AirMouseBottomHint() {
     Text(
-        text = "Keep phone flat for neutral position",
+        text = stringResource(R.string.ui_flat_neutral),
         fontSize = 14.sp,
         color = Color.White.copy(alpha = 0.7f),
         modifier = Modifier.padding(bottom = 32.dp)

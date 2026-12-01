@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui.components
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -93,7 +95,7 @@ private fun SettingsHeader(onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "⚙️ Settings",
+            text = stringResource(R.string.ui_drawer_settings),
             fontSize = 20.sp,
             color = Color.White,
             fontWeight = FontWeight.Bold
@@ -115,7 +117,7 @@ private fun KeyboardSizeControl(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Keyboard Size",
+            text = stringResource(R.string.ui_keyboard_size),
             fontSize = 16.sp,
             color = Color.White,
             fontWeight = FontWeight.SemiBold
@@ -126,7 +128,7 @@ private fun KeyboardSizeControl(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Small",
+                text = stringResource(R.string.ui_small),
                 fontSize = 12.sp,
                 color = Color(0xFFB0B0B0)
             )
@@ -137,7 +139,7 @@ private fun KeyboardSizeControl(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Large",
+                text = stringResource(R.string.ui_large),
                 fontSize = 12.sp,
                 color = Color(0xFFB0B0B0)
             )
@@ -163,7 +165,7 @@ private fun KeyVisibilityControls(
 ) {
     Column {
         Text(
-            text = "Visible Keys",
+            text = stringResource(R.string.ui_visible_keys),
             fontSize = 16.sp,
             color = Color.White,
             fontWeight = FontWeight.SemiBold

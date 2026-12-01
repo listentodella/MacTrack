@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -90,7 +91,7 @@ class OnboardingActivity : ComponentActivity() {
                     Log.e("OnboardingActivity", "Failed to open battery settings", e2)
                     Toast.makeText(
                         this,
-                        "Please go to Settings > Battery > Battery Optimization and allow DroidPad",
+                        getString(R.string.ui_battery_settings_hint),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -133,14 +134,14 @@ private fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Welcome to DroidPad",
+                text = stringResource(R.string.ui_welcome),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
 
             Text(
-                text = "A few quick steps will make sure your Mac trackpad connection is smooth and reliable.",
+                text = stringResource(R.string.ui_welcome_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
@@ -156,12 +157,12 @@ private fun OnboardingScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Keep connection alive",
+                        text = stringResource(R.string.ui_keep_connection),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "To prevent Android from stopping DroidPad in the background, allow it to ignore battery optimizations.",
+                        text = stringResource(R.string.ui_battery_hint),
                         style = MaterialTheme.typography.bodySmall
                     )
 
@@ -175,7 +176,7 @@ private fun OnboardingScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (isBatteryOptimizationIgnored) "Already allowed" else "Allow background running"
+                            text = if (isBatteryOptimizationIgnored) stringResource(R.string.ui_already_allowed) else stringResource(R.string.ui_allow_background)
                         )
                     }
                 }
@@ -187,7 +188,7 @@ private fun OnboardingScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Continue")
+                Text(stringResource(R.string.ui_continue))
             }
         }
     }

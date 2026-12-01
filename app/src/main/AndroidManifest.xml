@@ -30,6 +30,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DroidPadMacOS">
@@ -75,14 +76,14 @@
         <activity
             android:name=".HelpActivity"
             android:exported="false"
-            android:label="Help &amp; Guide"
+            android:label="@string/ui_help_guide"
             android:theme="@style/Theme.DroidPadMacOS" />
 
         <!-- Settings Activity -->
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:label="Settings"
+            android:label="@string/ui_settings"
             android:theme="@style/Theme.DroidPadMacOS" />
 
         <!-- Foreground service to keep HID connection alive -->

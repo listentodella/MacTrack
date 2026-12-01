@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -98,7 +99,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Settings",
+                    text = stringResource(R.string.ui_settings),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -106,7 +107,7 @@ fun SettingsScreen(
                 )
                 TextButton(onClick = onBack) {
                     Text(
-                        text = "Done",
+                        text = stringResource(R.string.ui_done),
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -120,10 +121,31 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 // UI Appearance Settings
-                SettingsSection(title = "UI Appearance") {
+                SettingsSection(title = stringResource(R.string.ui_language)) {
+                    val languageContext = androidx.compose.ui.platform.LocalContext.current
+                    Text(stringResource(R.string.ui_language_hint))
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        TextButton(onClick = {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS)
+                                .setData(android.net.Uri.parse("package:${languageContext.packageName}"))
+                            try {
+                                languageContext.startActivity(intent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                android.widget.Toast.makeText(languageContext,
+                                    languageContext.getString(R.string.ui_language_unavailable),
+                                    android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }) { Text(stringResource(R.string.ui_language_choose)) }
+                    }
+                    TextButton(onClick = {
+                        languageContext.startActivity(android.content.Intent(languageContext, HelpActivity::class.java))
+                    }) { Text(stringResource(R.string.ui_help_guide)) }
+                }
+
+                SettingsSection(title = stringResource(R.string.ui_ui_appearance)) {
                     SwitchSetting(
-                        title = "Hide All UI Overlays",
-                        description = "Hide all buttons and overlays in trackpad mode for a clean interface",
+                        title = stringResource(R.string.ui_hide_overlays),
+                        description = stringResource(R.string.ui_hide_overlays_hint),
                         checked = hideUIOverlay,
                         onCheckedChange = {
                             hideUIOverlay = it
@@ -136,8 +158,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Minimalist Mode",
-                        description = "Show only essential UI elements",
+                        title = stringResource(R.string.ui_minimalist),
+                        description = stringResource(R.string.ui_minimalist_hint),
                         checked = minimalistMode,
                         onCheckedChange = {
                             minimalistMode = it
@@ -147,8 +169,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Show Gesture Guide",
-                        description = "Display gesture hints at the bottom of the screen",
+                        title = stringResource(R.string.ui_gesture_guide),
+                        description = stringResource(R.string.ui_gesture_guide_hint),
                         checked = showGestureGuide,
                         onCheckedChange = {
                             showGestureGuide = it
@@ -158,8 +180,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Show Connection Status",
-                        description = "Display Bluetooth connection indicator",
+                        title = stringResource(R.string.ui_connection_status),
+                        description = stringResource(R.string.ui_connection_status_hint),
                         checked = showConnectionStatus,
                         onCheckedChange = {
                             showConnectionStatus = it
@@ -178,9 +200,9 @@ fun SettingsScreen(
                 }
 
                 // Trackpad Settings
-                SettingsSection(title = "Trackpad") {
+                SettingsSection(title = stringResource(R.string.ui_trackpad)) {
                     SliderSetting(
-                        title = "Trackpad Sensitivity",
+                        title = stringResource(R.string.ui_trackpad_sensitivity),
                         value = trackpadSensitivity,
                         onValueChange = {
                             trackpadSensitivity = it
@@ -191,7 +213,7 @@ fun SettingsScreen(
                     )
 
                     SliderSetting(
-                        title = "Scroll Speed",
+                        title = stringResource(R.string.ui_scroll_speed),
                         value = scrollSpeed,
                         onValueChange = {
                             scrollSpeed = it
@@ -203,10 +225,10 @@ fun SettingsScreen(
                 }
 
                 // Gestures
-                SettingsSection(title = "Gestures") {
+                SettingsSection(title = stringResource(R.string.ui_gestures)) {
                     SwitchSetting(
-                        title = "Three Finger Gestures",
-                        description = "Enable Mission Control, Desktop, and Space switching",
+                        title = stringResource(R.string.ui_three_finger),
+                        description = stringResource(R.string.ui_three_finger_hint),
                         checked = enableThreeFingerGestures,
                         onCheckedChange = {
                             enableThreeFingerGestures = it
@@ -215,8 +237,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Four Finger Gestures",
-                        description = "Enable advanced multi-finger gestures",
+                        title = stringResource(R.string.ui_four_finger),
+                        description = stringResource(R.string.ui_four_finger_hint),
                         checked = enableFourFingerGestures,
                         onCheckedChange = {
                             enableFourFingerGestures = it
@@ -225,8 +247,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Pinch to Zoom",
-                        description = "Enable pinch gesture for zooming",
+                        title = stringResource(R.string.ui_pinch_zoom),
+                        description = stringResource(R.string.ui_pinch_zoom_hint),
                         checked = enablePinchZoom,
                         onCheckedChange = {
                             enablePinchZoom = it
@@ -236,10 +258,10 @@ fun SettingsScreen(
                 }
 
                 // Feedback Settings
-                SettingsSection(title = "Feedback") {
+                SettingsSection(title = stringResource(R.string.ui_feedback)) {
                     SwitchSetting(
-                        title = "Haptic Feedback",
-                        description = "Vibrate on clicks and gestures",
+                        title = stringResource(R.string.ui_haptic),
+                        description = stringResource(R.string.ui_haptic_hint),
                         checked = enableHapticFeedback,
                         onCheckedChange = {
                             enableHapticFeedback = it
@@ -248,8 +270,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Sound Feedback",
-                        description = "Play sounds for actions",
+                        title = stringResource(R.string.ui_sound),
+                        description = stringResource(R.string.ui_sound_hint),
                         checked = enableSoundFeedback,
                         onCheckedChange = {
                             enableSoundFeedback = it
@@ -259,12 +281,12 @@ fun SettingsScreen(
                 }
 
                 // Keyboard Settings
-                SettingsSection(title = "Keyboard") {
+                SettingsSection(title = stringResource(R.string.ui_keyboard)) {
                     KeyboardLayoutSetting(prefs = prefs)
                     KeyboardThemeSetting(prefs = prefs)
 
                     SliderSetting(
-                        title = "Keyboard Size",
+                        title = stringResource(R.string.ui_keyboard_size),
                         value = prefs.getFloat("keyboard_scale", 1.0f),
                         onValueChange = {
                             prefs.edit().putFloat("keyboard_scale", it).apply()
@@ -274,8 +296,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Show Key Hints",
-                        description = "Display secondary key labels",
+                        title = stringResource(R.string.ui_key_hints),
+                        description = stringResource(R.string.ui_key_hints_hint),
                         checked = prefs.getBoolean("show_keyboard_hints", true),
                         onCheckedChange = {
                             prefs.edit().putBoolean("show_keyboard_hints", it).apply()
@@ -284,10 +306,10 @@ fun SettingsScreen(
                 }
 
                 // Advanced Trackpad Settings
-                SettingsSection(title = "Advanced Trackpad") {
+                SettingsSection(title = stringResource(R.string.ui_advanced_trackpad)) {
                     SwitchSetting(
-                        title = "Natural Scrolling",
-                        description = "Scroll direction follows finger movement",
+                        title = stringResource(R.string.ui_natural_scroll),
+                        description = stringResource(R.string.ui_natural_scroll_hint),
                         checked = prefs.getBoolean("natural_scrolling", true),
                         onCheckedChange = {
                             prefs.edit().putBoolean("natural_scrolling", it).apply()
@@ -295,8 +317,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Tap to Click",
-                        description = "Single tap performs a click",
+                        title = stringResource(R.string.ui_tap_click),
+                        description = stringResource(R.string.ui_tap_click_hint),
                         checked = prefs.getBoolean("tap_to_click", true),
                         onCheckedChange = {
                             prefs.edit().putBoolean("tap_to_click", it).apply()
@@ -304,8 +326,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Two-Finger Right Click",
-                        description = "Tap with two fingers for right click",
+                        title = stringResource(R.string.ui_two_finger_right),
+                        description = stringResource(R.string.ui_two_finger_right_hint),
                         checked = prefs.getBoolean("two_finger_right_click", true),
                         onCheckedChange = {
                             prefs.edit().putBoolean("two_finger_right_click", it).apply()
@@ -313,7 +335,7 @@ fun SettingsScreen(
                     )
 
                     SliderSetting(
-                        title = "Air Mouse Sensitivity",
+                        title = stringResource(R.string.ui_air_sensitivity),
                         value = prefs.getFloat("air_mouse_sensitivity", 1.5f),
                         onValueChange = {
                             prefs.edit().putFloat("air_mouse_sensitivity", it).apply()
@@ -323,7 +345,7 @@ fun SettingsScreen(
                     )
 
                     SliderSetting(
-                        title = "Desk Mouse Sensitivity",
+                        title = stringResource(R.string.ui_desk_sensitivity),
                         value = prefs.getFloat("desk_mouse_sensitivity", 2500f),
                         onValueChange = {
                             prefs.edit().putFloat("desk_mouse_sensitivity", it).apply()
@@ -334,11 +356,11 @@ fun SettingsScreen(
                 }
 
                 // Haptic & Visual Feedback
-                SettingsSection(title = "Feedback & Appearance") {
+                SettingsSection(title = stringResource(R.string.ui_feedback_appearance)) {
                     HapticIntensitySetting(prefs = prefs)
 
                     SliderSetting(
-                        title = "UI Opacity",
+                        title = stringResource(R.string.ui_opacity),
                         value = prefs.getFloat("ui_opacity", 0.95f),
                         onValueChange = {
                             prefs.edit().putFloat("ui_opacity", it).apply()
@@ -348,8 +370,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Touch Effects",
-                        description = "Show animated glow under your fingers on the trackpad",
+                        title = stringResource(R.string.ui_touch_effects),
+                        description = stringResource(R.string.ui_touch_effects_hint),
                         checked = touchFxEnabled,
                         onCheckedChange = {
                             touchFxEnabled = it
@@ -369,10 +391,10 @@ fun SettingsScreen(
                 }
 
                 // System Settings
-                SettingsSection(title = "System") {
+                SettingsSection(title = stringResource(R.string.ui_system)) {
                     SwitchSetting(
-                        title = "Keep Screen On",
-                        description = "Prevent screen timeout in trackpad mode",
+                        title = stringResource(R.string.ui_keep_screen),
+                        description = stringResource(R.string.ui_keep_screen_hint),
                         checked = keepScreenOn,
                         onCheckedChange = {
                             keepScreenOn = it
@@ -381,8 +403,8 @@ fun SettingsScreen(
                     )
 
                     SwitchSetting(
-                        title = "Auto Reconnect",
-                        description = "Automatically reconnect to last device",
+                        title = stringResource(R.string.ui_auto_reconnect),
+                        description = stringResource(R.string.ui_auto_reconnect_hint),
                         checked = autoReconnect,
                         onCheckedChange = {
                             autoReconnect = it
@@ -417,7 +439,7 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 ) {
-                    Text("Reset to Defaults")
+                    Text(stringResource(R.string.ui_reset_defaults))
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -560,7 +582,7 @@ fun BackgroundModeSetting(
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = "Background Style",
+            text = stringResource(R.string.ui_background),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -571,17 +593,17 @@ fun BackgroundModeSetting(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             BackgroundOption(
-                label = "Gradient",
+                label = stringResource(R.string.ui_gradient),
                 isSelected = selectedMode == 0,
                 onClick = { onModeChange(0) }
             )
             BackgroundOption(
-                label = "Solid",
+                label = stringResource(R.string.ui_solid),
                 isSelected = selectedMode == 1,
                 onClick = { onModeChange(1) }
             )
             BackgroundOption(
-                label = "Grid",
+                label = stringResource(R.string.ui_grid),
                 isSelected = selectedMode == 2,
                 onClick = { onModeChange(2) }
             )
@@ -629,7 +651,7 @@ fun TouchEffectStyleSetting(
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = "Touch Effect Style",
+            text = stringResource(R.string.ui_touch_style),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -640,12 +662,12 @@ fun TouchEffectStyleSetting(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             BackgroundOption(
-                label = "Soft Glow",
+                label = stringResource(R.string.ui_soft_glow),
                 isSelected = selectedStyle == 1,
                 onClick = { onStyleChange(1) }
             )
             BackgroundOption(
-                label = "Ripple",
+                label = stringResource(R.string.ui_ripple),
                 isSelected = selectedStyle == 2,
                 onClick = { onStyleChange(2) }
             )
@@ -669,7 +691,7 @@ fun KeyboardLayoutSetting(prefs: SharedPreferences) {
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = "Keyboard Layout",
+            text = stringResource(R.string.ui_keyboard_layout),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -684,7 +706,7 @@ fun KeyboardLayoutSetting(prefs: SharedPreferences) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LayoutOption(
-                    label = "Compact",
+                    label = stringResource(R.string.ui_compact),
                     icon = "⌨️",
                     isSelected = selectedLayout == KeyboardLayout.COMPACT,
                     onClick = {
@@ -710,7 +732,7 @@ fun KeyboardLayoutSetting(prefs: SharedPreferences) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LayoutOption(
-                    label = "Numeric",
+                    label = stringResource(R.string.ui_numeric),
                     icon = "🔢",
                     isSelected = selectedLayout == KeyboardLayout.NUMERIC,
                     onClick = {
@@ -720,7 +742,7 @@ fun KeyboardLayoutSetting(prefs: SharedPreferences) {
                     modifier = Modifier.weight(1f)
                 )
                 LayoutOption(
-                    label = "Function",
+                    label = stringResource(R.string.ui_function),
                     icon = "Fn",
                     isSelected = selectedLayout == KeyboardLayout.FUNCTION_KEYS,
                     onClick = {
@@ -732,7 +754,7 @@ fun KeyboardLayoutSetting(prefs: SharedPreferences) {
             }
 
             LayoutOption(
-                label = "Arrow Keys",
+                label = stringResource(R.string.ui_arrow_keys),
                 icon = "⬆️",
                 isSelected = selectedLayout == KeyboardLayout.ARROWS,
                 onClick = {
@@ -803,7 +825,7 @@ fun KeyboardThemeSetting(prefs: SharedPreferences) {
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = "Keyboard Theme",
+            text = stringResource(R.string.ui_keyboard_theme),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -814,7 +836,7 @@ fun KeyboardThemeSetting(prefs: SharedPreferences) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ThemeOption(
-                label = "Dark",
+                label = stringResource(R.string.ui_dark),
                 color = Color(0xFF2C2C2E),
                 isSelected = selectedTheme == KeyboardTheme.DARK,
                 onClick = {
@@ -824,7 +846,7 @@ fun KeyboardThemeSetting(prefs: SharedPreferences) {
                 modifier = Modifier.weight(1f)
             )
             ThemeOption(
-                label = "Light",
+                label = stringResource(R.string.ui_light),
                 color = Color(0xFFE5E5EA),
                 isSelected = selectedTheme == KeyboardTheme.LIGHT,
                 onClick = {
@@ -834,7 +856,7 @@ fun KeyboardThemeSetting(prefs: SharedPreferences) {
                 modifier = Modifier.weight(1f)
             )
             ThemeOption(
-                label = "Colorful",
+                label = stringResource(R.string.ui_colorful),
                 color = Color(0xFF667EEA),
                 isSelected = selectedTheme == KeyboardTheme.COLORFUL,
                 onClick = {
@@ -900,7 +922,7 @@ fun HapticIntensitySetting(prefs: SharedPreferences) {
             .padding(vertical = 8.dp)
     ) {
         Text(
-            text = "Haptic Feedback Intensity",
+            text = stringResource(R.string.ui_haptic_intensity),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -912,7 +934,12 @@ fun HapticIntensitySetting(prefs: SharedPreferences) {
         ) {
             HapticIntensity.values().forEach { intensity ->
                 IntensityOption(
-                    label = intensity.name.lowercase().replaceFirstChar { it.uppercase() },
+                    label = stringResource(when (intensity) {
+                        HapticIntensity.OFF -> R.string.ui_haptic_off
+                        HapticIntensity.LIGHT -> R.string.ui_haptic_light
+                        HapticIntensity.MEDIUM -> R.string.ui_haptic_medium
+                        HapticIntensity.STRONG -> R.string.ui_haptic_strong
+                    }),
                     isSelected = selectedIntensity == intensity,
                     onClick = {
                         selectedIntensity = intensity

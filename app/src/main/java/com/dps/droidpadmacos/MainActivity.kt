@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -77,7 +78,7 @@ class MainActivity : ComponentActivity() {
             android.util.Log.w("MainActivity", "❌ User denied discoverability request or cancelled (code: ${result.resultCode})")
             android.widget.Toast.makeText(
                 this,
-                "Bluetooth discoverability is required to pair with Mac",
+                getString(R.string.ui_discoverability_required),
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -103,7 +104,7 @@ class MainActivity : ComponentActivity() {
                 requestBluetoothPermissions()
                 android.widget.Toast.makeText(
                     this,
-                    "Bluetooth permissions are required to make device discoverable",
+                    getString(R.string.ui_bluetooth_permissions_discoverable),
                     android.widget.Toast.LENGTH_LONG
                 ).show()
                 return
@@ -117,7 +118,7 @@ class MainActivity : ComponentActivity() {
             android.util.Log.e("MainActivity", "Bluetooth adapter is null")
             android.widget.Toast.makeText(
                 this,
-                "Bluetooth is not supported on this device",
+                getString(R.string.ui_bluetooth_unsupported),
                 android.widget.Toast.LENGTH_LONG
             ).show()
             return
@@ -127,7 +128,7 @@ class MainActivity : ComponentActivity() {
             android.util.Log.e("MainActivity", "Bluetooth is not enabled")
             android.widget.Toast.makeText(
                 this,
-                "Please enable Bluetooth first",
+                getString(R.string.ui_bluetooth_enable),
                 android.widget.Toast.LENGTH_LONG
             ).show()
             return
@@ -148,7 +149,7 @@ class MainActivity : ComponentActivity() {
             android.util.Log.e("MainActivity", "Failed to launch discoverability intent", e)
             android.widget.Toast.makeText(
                 this,
-                "Failed to request Bluetooth discoverability: ${e.message}",
+                getString(R.string.ui_discoverability_failed, e.localizedMessage ?: getString(R.string.ui_unknown_error)),
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -302,7 +303,7 @@ fun TrackpadScreen(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
-                        text = "Connect",
+                        text = stringResource(R.string.ui_connect),
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.5).sp
@@ -313,7 +314,7 @@ fun TrackpadScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Available Bluetooth devices",
+                        text = stringResource(R.string.ui_available_devices),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -331,9 +332,9 @@ fun TrackpadScreen(
                     when (val state = connectionState) {
                         is BluetoothHidService.ConnectionState.Registered -> {
                             StatusHintCard(
-                                title = "Ready to pair",
-                                message = "Open Bluetooth on your Mac and select 'DroidPad Trackpad'.",
-                                actionLabel = "Open Bluetooth",
+                                title = stringResource(R.string.ui_ready_to_pair),
+                                message = stringResource(R.string.ui_pair_mac_hint),
+                                actionLabel = stringResource(R.string.ui_open_bluetooth),
                                 onAction = {
                                     val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
                                     context.startActivity(intent)
@@ -343,7 +344,7 @@ fun TrackpadScreen(
 
                         is BluetoothHidService.ConnectionState.Error -> {
                             StatusHintCard(
-                                title = "Connection error",
+                                title = stringResource(R.string.ui_connection_error),
                                 message = state.message,
                                 accent = MaterialTheme.colorScheme.error
                             )
@@ -389,12 +390,12 @@ fun TrackpadScreen(
                     ) {
                         Text(
                             text = when (connectionState) {
-                                is BluetoothHidService.ConnectionState.Disconnected -> "Connect"
-                                is BluetoothHidService.ConnectionState.Connected -> "Open Trackpad"
-                                is BluetoothHidService.ConnectionState.Registered -> "Make Discoverable"
-                                is BluetoothHidService.ConnectionState.Connecting -> "Connecting..."
-                                is BluetoothHidService.ConnectionState.Registering -> "Preparing..."
-                                is BluetoothHidService.ConnectionState.Error -> "Try Again"
+                                is BluetoothHidService.ConnectionState.Disconnected -> stringResource(R.string.ui_connect)
+                                is BluetoothHidService.ConnectionState.Connected -> stringResource(R.string.ui_open_trackpad)
+                                is BluetoothHidService.ConnectionState.Registered -> stringResource(R.string.ui_make_discoverable)
+                                is BluetoothHidService.ConnectionState.Connecting -> stringResource(R.string.ui_connecting)
+                                is BluetoothHidService.ConnectionState.Registering -> stringResource(R.string.ui_preparing)
+                                is BluetoothHidService.ConnectionState.Error -> stringResource(R.string.ui_try_again)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
@@ -413,7 +414,7 @@ fun TrackpadScreen(
                         )
                     ) {
                         Text(
-                            text = "Scan Again",
+                            text = stringResource(R.string.ui_scan_again),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
@@ -432,7 +433,7 @@ fun TrackpadScreen(
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
-                                "Settings",
+                                stringResource(R.string.ui_settings),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -444,7 +445,7 @@ fun TrackpadScreen(
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(
-                                if (showAdvanced) "Hide Advanced" else "Advanced",
+                                if (showAdvanced) stringResource(R.string.ui_hide_advanced) else stringResource(R.string.ui_advanced),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -465,7 +466,7 @@ fun TrackpadScreen(
                                         contentColor = MaterialTheme.colorScheme.error
                                     )
                                 ) {
-                                    Text("Reset")
+                                    Text(stringResource(R.string.ui_reset))
                                 }
                             }
                             if (connectionState is BluetoothHidService.ConnectionState.Connected) {
@@ -474,7 +475,7 @@ fun TrackpadScreen(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("Disconnect")
+                                    Text(stringResource(R.string.ui_disconnect))
                                 }
                             }
                         }
@@ -522,7 +523,7 @@ private fun ConnectionBadge(connectionState: BluetoothHidService.ConnectionState
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Bluetooth,
-                    contentDescription = "Bluetooth",
+                    contentDescription = stringResource(R.string.ui_bluetooth),
                     tint = when (connectionState) {
                         is BluetoothHidService.ConnectionState.Connected -> MaterialTheme.extendedColors.success
                         else -> accent
@@ -567,9 +568,9 @@ private fun DeviceList(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = when (connectionState) {
-                            is BluetoothHidService.ConnectionState.Connecting -> "Connecting..."
-                            is BluetoothHidService.ConnectionState.Registering -> "Setting up..."
-                            else -> "Searching..."
+                            is BluetoothHidService.ConnectionState.Connecting -> stringResource(R.string.ui_connecting)
+                            is BluetoothHidService.ConnectionState.Registering -> stringResource(R.string.ui_setting_up)
+                            else -> stringResource(R.string.ui_searching)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -579,7 +580,7 @@ private fun DeviceList(
                     val isActive = activeName?.equals(device.name, ignoreCase = true) == true
                     DeviceRow(
                         device = device,
-                        status = if (isActive) "Connected" else "Tap to connect",
+                        status = if (isActive) stringResource(R.string.ui_connected) else stringResource(R.string.ui_tap_connect),
                         isActive = isActive,
                         onClick = { onDeviceClick(device) }
                     )
@@ -663,7 +664,7 @@ private fun DeviceRow(
                 shadowElevation = 0.dp
             ) {
                 Text(
-                    text = if (isActive) "Connected" else "Available",
+                    text = if (isActive) stringResource(R.string.ui_connected) else stringResource(R.string.ui_available),
                     color = if (isActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

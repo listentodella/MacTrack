@@ -1,5 +1,6 @@
 package com.dps.droidpadmacos
 
+import androidx.compose.ui.res.stringResource
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -318,10 +319,10 @@ fun DiscoverableScreen(
                 // Status Text
                 Text(
                     text = when (connectionState) {
-                        is BluetoothHidService.ConnectionState.Registered -> "Waiting for Mac..."
-                        is BluetoothHidService.ConnectionState.Connecting -> "Pairing..."
-                        is BluetoothHidService.ConnectionState.Connected -> "Connected!"
-                        else -> "Ready to Pair"
+                        is BluetoothHidService.ConnectionState.Registered -> stringResource(R.string.ui_waiting_mac)
+                        is BluetoothHidService.ConnectionState.Connecting -> stringResource(R.string.ui_pairing)
+                        is BluetoothHidService.ConnectionState.Connected -> stringResource(R.string.ui_connected_success)
+                        else -> stringResource(R.string.ui_ready_pair_title)
                     },
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
@@ -346,20 +347,20 @@ fun DiscoverableScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "On your Mac:",
+                            text = stringResource(R.string.ui_on_mac),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        InstructionItem("1", "Open System Settings > Bluetooth")
-                        InstructionItem("2", "Look for \"DroidPad Trackpad\"")
-                        InstructionItem("3", "Click \"Connect\" next to the device")
+                        InstructionItem("1", stringResource(R.string.ui_mac_settings_step))
+                        InstructionItem("2", stringResource(R.string.ui_find_droidpad_step))
+                        InstructionItem("3", stringResource(R.string.ui_click_connect_step))
 
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Your phone is now discoverable and ready to pair.",
+                            text = stringResource(R.string.ui_discoverable_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             lineHeight = 20.sp
@@ -378,7 +379,7 @@ fun DiscoverableScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.ui_cancel),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_title">DroidPad Help &amp; Guide</string>
+    <string name="help_start">Getting started</string>
+    <string name="help_requirements_title">Requirements</string>
+    <string name="help_requirements_description">Turn an Android phone or tablet into a Bluetooth mouse and keyboard for a Mac.</string>
+    <string name="help_pair_title">Pair with your Mac</string>
+    <string name="help_pair_description">Keep both devices nearby and Bluetooth enabled.</string>
+    <string name="help_area">Touch area and rotation</string>
+    <string name="help_placement_title">Place the area comfortably</string>
+    <string name="help_placement_description">On a tablet, an area near a corner lets your palm rest on the desk.</string>
+    <string name="help_palm_title">Palm contact limitations</string>
+    <string name="help_palm_description">The app filters touches by position; it does not recognize palm shapes.</string>
+    <string name="help_gestures">Touch gestures</string>
+    <string name="help_basic_title">Pointer, clicks and scrolling</string>
+    <string name="help_basic_description">Use gestures within the active touch area.</string>
+    <string name="help_browser_title">Browser back, forward and zoom</string>
+    <string name="help_browser_description">These gestures send Mac shortcuts to the active app.</string>
+    <string name="help_power">Response and power</string>
+    <string name="help_idle_title">Delay after a pause</string>
+    <string name="help_idle_description">If continuous movement feels smooth but the first movement after idle lags, try idle protection.</string>
+    <string name="help_brightness_title">Brightness and exiting</string>
+    <string name="help_brightness_description">Minimum brightness applies only to the touch surface window.</string>
+    <string name="help_keyboard">Keyboard and shortcuts</string>
+    <string name="help_shortcuts_title">Common Mac shortcuts</string>
+    <string name="help_shortcuts_description">The full controls screen provides shortcut and keyboard layouts.</string>
+    <string name="help_mouse">Air and desk mouse</string>
+    <string name="help_sensor_title">Use sensor modes</string>
+    <string name="help_sensor_description">Open Full controls to select a mouse mode.</string>
+    <string name="help_troubleshoot">Troubleshooting</string>
+    <string name="help_connection_title">Cannot pair or reconnect</string>
+    <string name="help_connection_description">Check the device state before resetting connections.</string>
+    <string name="help_touch_title">Gestures or pointer do not respond</string>
+    <string name="help_touch_description">Confirm that DroidPad is connected and in the foreground.</string>
+    <string name="help_language">Language</string>
+    <string name="help_locale_title">English and Simplified Chinese</string>
+    <string name="help_locale_description">The app follows the Android system language by default.</string>
+    <string-array name="help_requirements_steps">
+        <item>Android 10 or later, with Bluetooth HID Device support.</item>
+        <item>macOS 10.12 or later with Bluetooth. No Mac companion app is required.</item>
+        <item>A gyroscope is needed only for air mouse mode.</item>
+    </string-array>
+    <string-array name="help_pair_steps">
+        <item>Tap Connect or Make Discoverable in DroidPad and allow the Bluetooth permission and discoverability prompts.</item>
+        <item>On the Mac, open System Settings → Bluetooth and connect to DroidPad Trackpad.</item>
+        <item>Look for DroidPad Trackpad, which may differ from your Android device name.</item>
+        <item>Once paired, select the Mac from recent devices to reconnect.</item>
+    </string-array>
+    <string-array name="help_placement_steps">
+        <item>Open Area settings → Touch area. Choose full screen, center or a corner.</item>
+        <item>Drag the preview to move it; drag its corners to resize. Sliders provide finer control.</item>
+        <item>Done saves changes; Cancel discards them. An unsaved draft survives screen rotation.</item>
+        <item>The area follows the visible screen: bottom right remains bottom right after rotation. System rotation lock is respected.</item>
+        <item>Contacts starting outside the area are ignored. Moving an active finger out ends the gesture.</item>
+    </string-array>
+    <string-array name="help_palm_steps">
+        <item>Some devices suppress large contacts before Android sends events to the app.</item>
+        <item>If fingers stop responding when a palm rests on the screen, move the area to an edge and rest the palm on the desk.</item>
+        <item>Device-specific touch-driver workarounds are not included in this app.</item>
+    </string-array>
+    <string-array name="help_basic_steps">
+        <item>Move one finger to move the pointer; tap once for left click.</item>
+        <item>Hold one finger briefly to begin dragging; lift it to release.</item>
+        <item>Tap with two fingers for right click; move two fingers vertically to scroll.</item>
+        <item>Three-finger swipes open Mission Control, show the desktop or switch spaces. Four-finger horizontal swipes also switch spaces.</item>
+    </string-array>
+    <string-array name="help_browser_steps">
+        <item>Swipe two fingers right to go back, left to go forward. The action commits on release.</item>
+        <item>Move both fingers apart to zoom in, or together to zoom out. Both fingers need to move.</item>
+        <item>Zoom changes page scale in steps; it is not native continuous Apple trackpad zoom.</item>
+        <item>Navigation requires browser history. Other apps respond only if they support these shortcuts.</item>
+        <item>Turn either gesture off under Area settings → Gestures and power.</item>
+    </string-array>
+    <string-array name="help_idle_steps">
+        <item>Enable Reduce delay after idle under Area settings → Gestures and power.</item>
+        <item>It keeps Bluetooth traffic active with zero-motion mouse reports while the touch surface is in use.</item>
+        <item>It uses additional Bluetooth power and stops in settings, on leaving the touch surface, or after disconnection.</item>
+        <item>Benefit varies with the Android device and host. Leave it off if it does not help.</item>
+    </string-array>
+    <string-array name="help_brightness_steps">
+        <item>Settings, Full controls, Home and other apps restore brightness to system control.</item>
+        <item>The screen stays on at the lowest brightness Android allows; this is not screen-off input.</item>
+        <item>Use Full controls for keyboard and sensor modes; use Touch surface to return.</item>
+    </string-array>
+    <string-array name="help_shortcuts_steps">
+        <item>⌘C / ⌘V / ⌘X / ⌘Z: Copy / Paste / Cut / Undo.</item>
+        <item>⌘A / ⌘T / ⌘W / ⌘Q: Select all / New tab / Close window / Quit app.</item>
+        <item>⌘Space opens Spotlight. The app switcher uses ⌘Tab.</item>
+        <item>Choose compact shortcuts, QWERTY, numeric, function or arrow-key layouts.</item>
+        <item>Changing the interface language does not change HID key codes or the Mac input source.</item>
+    </string-array>
+    <string-array name="help_sensor_steps">
+        <item>Air mouse moves the pointer as you tilt the device. Desk mouse uses movement on the desk.</item>
+        <item>Volume Down: left click. Volume Up: right click.</item>
+        <item>Double-press Volume Down for double click; hold it to toggle dragging.</item>
+        <item>Adjust sensitivity in Settings. Sensor availability and accuracy vary by device.</item>
+    </string-array>
+    <string-array name="help_connection_steps">
+        <item>Enable Bluetooth and allow nearby-device permissions on Android.</item>
+        <item>If an old pairing blocks connection, forget DroidPad Trackpad on the Mac and pair again.</item>
+        <item>Keep devices nearby and reduce radio interference or obstacles.</item>
+        <item>Connection reset removes stored pairings; use it only when needed.</item>
+    </string-array>
+    <string-array name="help_touch_steps">
+        <item>Check that fingers start within the selected area.</item>
+        <item>OEM three/four-finger system gestures may intercept input. Adjust those in the device system settings if needed.</item>
+        <item>Try full screen to distinguish an area setting from a device touch limitation.</item>
+        <item>Reconnect Bluetooth or restart the app if the connection is stale.</item>
+    </string-array>
+    <string-array name="help_locale_steps">
+        <item>On Android 13 and later, Settings → Language opens the system app-language selector.</item>
+        <item>On older versions, change the system language to switch the app language.</item>
+        <item>The help language can also be selected from the menu above.</item>
+    </string-array>
+</resources>

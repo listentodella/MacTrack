@@ -42,11 +42,11 @@ class ConnectionForegroundService : Service() {
         deviceName: String,
         deviceAddress: String
     ): Notification {
-        val title = "DroidPad connected"
+        val title = getString(R.string.ui_notification_connected)
         val content = if (deviceAddress.isNotBlank()) {
-            "Connected to $deviceName ($deviceAddress)"
+            getString(R.string.ui_connected_to_address, deviceName, deviceAddress)
         } else {
-            "Connected to $deviceName"
+            getString(R.string.ui_connected_to, deviceName)
         }
 
         val tapIntent = Intent(this, FullScreenTrackpadActivity::class.java)
@@ -73,10 +73,10 @@ class ConnectionForegroundService : Service() {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "DroidPad Connection",
+                getString(R.string.ui_notification_channel),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Keeps DroidPad connection active and shows status"
+                description = getString(R.string.ui_notification_channel_hint)
             }
             manager.createNotificationChannel(channel)
         }

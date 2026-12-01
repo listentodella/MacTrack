@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui.screens
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -72,7 +74,7 @@ private fun DeskMouseHeader(onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Desk Mouse Mode",
+            text = stringResource(R.string.ui_desk_mode),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -110,7 +112,7 @@ private fun DeskMouseInstructions() {
         )
 
         Text(
-            text = "Move your phone on the desk like a mouse",
+            text = stringResource(R.string.ui_desk_move_hint),
             fontSize = 20.sp,
             color = Color.White,
             textAlign = TextAlign.Center,
@@ -127,16 +129,16 @@ private fun DeskMouseInstructions() {
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                InstructionRow("⬆️", "Move forward = Cursor up")
-                InstructionRow("⬇️", "Move backward = Cursor down")
-                InstructionRow("⬅️", "Move left = Cursor left")
-                InstructionRow("➡️", "Move right = Cursor right")
-                InstructionRow("✋", "Keep phone flat on desk")
+                InstructionRow("⬆️", stringResource(R.string.ui_desk_forward))
+                InstructionRow("⬇️", stringResource(R.string.ui_desk_backward))
+                InstructionRow("⬅️", stringResource(R.string.ui_desk_left))
+                InstructionRow("➡️", stringResource(R.string.ui_desk_right))
+                InstructionRow("✋", stringResource(R.string.ui_flat_desk))
             }
         }
 
         Text(
-            text = "Press Volume Down to exit",
+            text = stringResource(R.string.ui_volume_exit),
             fontSize = 16.sp,
             color = Color(0xFFFFEB3B),
             fontWeight = FontWeight.Bold
@@ -172,12 +174,12 @@ private fun DeskMouseBottomHint() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Sensitivity: Adjustable in Settings",
+            text = stringResource(R.string.ui_sensitivity_settings),
             fontSize = 14.sp,
             color = Color.White.copy(alpha = 0.7f)
         )
         Text(
-            text = "Lift phone to reset position",
+            text = stringResource(R.string.ui_lift_reset),
             fontSize = 14.sp,
             color = Color.White.copy(alpha = 0.7f)
         )

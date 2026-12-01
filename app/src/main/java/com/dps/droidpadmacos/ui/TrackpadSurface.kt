@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import android.view.MotionEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +37,7 @@ fun TrackpadSurface(
     onGestureInfo: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val surfaceDescription = stringResource(R.string.ui_touch_surface_description)
     var touchPoints by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
     var isPressed by remember { mutableStateOf(false) }
 
@@ -49,7 +52,7 @@ fun TrackpadSurface(
                 modifier = Modifier
                     .fillMaxSize()
                     .semantics {
-                        contentDescription = "Trackpad surface. Use touch gestures to control your Mac cursor."
+                        contentDescription = surfaceDescription
                     }
                     .shadow(
                         elevation = 8.dp,
@@ -169,7 +172,7 @@ fun TrackpadSurface(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Text(
-                                text = "Touch to move cursor",
+                                text = stringResource(R.string.ui_touch_move_cursor),
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
@@ -194,10 +197,10 @@ fun TrackpadSurface(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            GestureHint("1️⃣", "Move")
-                            GestureHint("👆", "Click")
-                            GestureHint("2️⃣", "Right")
-                            GestureHint("⇅", "Scroll")
+                            GestureHint("1️⃣", stringResource(R.string.ui_move))
+                            GestureHint("👆", stringResource(R.string.ui_click))
+                            GestureHint("2️⃣", stringResource(R.string.ui_right))
+                            GestureHint("⇅", stringResource(R.string.ui_scroll))
                         }
                     }
                 }
@@ -227,14 +230,14 @@ fun TrackpadSurface(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Not Connected",
+                        text = stringResource(R.string.ui_not_connected),
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Register and connect to enable",
+                        text = stringResource(R.string.ui_connect_enable),
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

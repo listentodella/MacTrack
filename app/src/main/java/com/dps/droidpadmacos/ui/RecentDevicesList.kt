@@ -1,5 +1,7 @@
 package com.dps.droidpadmacos.ui
 
+import com.dps.droidpadmacos.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,7 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dps.droidpadmacos.data.ConnectedDevice
-import java.text.SimpleDateFormat
+import java.text.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
 import java.util.*
 
 @Composable
@@ -47,7 +50,7 @@ fun RecentDevicesList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Recent Devices",
+                    text = stringResource(R.string.ui_recent_devices),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -56,7 +59,7 @@ fun RecentDevicesList(
                 if (devices.isNotEmpty()) {
                     TextButton(onClick = { showClearDialog = true }) {
                         Text(
-                            text = "Clear",
+                            text = stringResource(R.string.ui_clear),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -72,7 +75,7 @@ fun RecentDevicesList(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No recent devices",
+                        text = stringResource(R.string.ui_no_recent),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -100,10 +103,10 @@ fun RecentDevicesList(
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
             title = {
-                Text(text = "Clear History")
+                Text(text = stringResource(R.string.ui_clear_history))
             },
             text = {
-                Text(text = "Are you sure you want to clear all recent devices?")
+                Text(text = stringResource(R.string.ui_clear_history_confirm))
             },
             confirmButton = {
                 TextButton(
@@ -112,12 +115,12 @@ fun RecentDevicesList(
                         showClearDialog = false
                     }
                 ) {
-                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.ui_clear), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.ui_cancel))
                 }
             }
         )
@@ -130,8 +133,9 @@ private fun DeviceItem(
     isCurrentDevice: Boolean,
     onClick: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
-    val formattedDate = remember(device.lastConnectedTimestamp) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale) }
+    val formattedDate = remember(device.lastConnectedTimestamp, locale) {
         dateFormat.format(Date(device.lastConnectedTimestamp))
     }
 
@@ -183,7 +187,7 @@ private fun DeviceItem(
 
         if (isCurrentDevice) {
             Text(
-                text = "Connected",
+                text = stringResource(R.string.ui_connected),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.extendedColors.success,
