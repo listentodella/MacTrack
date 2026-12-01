@@ -26,6 +26,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
@@ -56,6 +59,8 @@ jobs:
           DROIDPAD_KEY_PASSWORD: ${{ secrets.DROIDPAD_KEY_PASSWORD }}
           DROIDPAD_VERSION: ${{ steps.package.outputs.version }}
         run: bash tools/apk/sign-apk.sh
+      - name: Include optional device helper
+        run: cp tools/android/gesture_guard.py dist/DroidPad-gesture-guard.py
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
@@ -99,5 +104,6 @@ jobs:
           gh release create "$RELEASE_TAG" \
             "dist/DroidPad-${DROIDPAD_VERSION}.apk" \
             "dist/DroidPad-${DROIDPAD_VERSION}.apk.sha256" \
+            "dist/DroidPad-gesture-guard.py" \
             --verify-tag --title "DroidPad ${DROIDPAD_VERSION}" \
             --notes-file docs/RELEASE_NOTES.md

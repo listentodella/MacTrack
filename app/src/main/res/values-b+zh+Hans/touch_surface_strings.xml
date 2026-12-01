@@ -3,6 +3,7 @@
     <string name="touch_surface_mode">触控界面</string>
     <string name="touch_area">触控区</string>
     <string name="touch_volume_menu_hint">按音量键显示菜单</string>
+    <string name="touch_basic_guard_hint">按音量键显示菜单\n系统边缘手势仍可能生效</string>
     <string name="touch_connected">已连接</string>
     <string name="touch_disconnected">未连接</string>
     <string name="touch_settings">区域设置</string>

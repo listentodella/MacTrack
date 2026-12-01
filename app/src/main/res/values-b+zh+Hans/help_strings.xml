@@ -104,6 +104,7 @@
         <item>重置连接会移除已保存的配对，仅在需要时使用。</item>
     </string-array>
     <string-array name="help_touch_steps">
+        <item>普通应用无法彻底屏蔽回桌面和通知栏手势。root／调试设备可按仓库说明启用可选的系统手势辅助进程。</item>
         <item>检查手指是否从所选触控区内开始操作。</item>
         <item>厂商的三指、四指系统手势可能抢占输入，可按需在系统设置中调整。</item>
         <item>可切换全屏，以区分区域设置问题与设备触控限制。</item>

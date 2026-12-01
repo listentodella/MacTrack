@@ -8,6 +8,9 @@
 # Keep line numbers for debugging
 -keepattributes SourceFile,LineNumberTable
 
+# Optional ADB entry point; runs outside the ordinary app process.
+-keep class com.dps.droidpadmacos.system.GestureGuardServer { *; }
+
 # Keep Bluetooth HID related classes
 -keep class com.dps.droidpadmacos.bluetooth.** { *; }
 -keep class android.bluetooth.** { *; }

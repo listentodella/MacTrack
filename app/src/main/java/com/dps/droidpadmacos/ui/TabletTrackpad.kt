@@ -120,6 +120,7 @@ fun TabletTrackpad(
     detector: EnhancedGestureDetector,
     connected: Boolean,
     controlsVisible: Boolean,
+    systemGesturesProtected: Boolean,
     onModeChange: (TabletMode) -> Unit,
     onEditingChange: (Boolean) -> Unit,
     onBoundsChange: (TouchBounds, TouchBounds, TouchBounds) -> Unit,
@@ -148,7 +149,8 @@ fun TabletTrackpad(
         Modifier.fillMaxSize()
             .background(Color.Black)
             .windowInsetsPadding(
-                WindowInsets.systemBars.union(WindowInsets.mandatorySystemGestures)
+                if (systemGesturesProtected && !controlsVisible) WindowInsets.displayCutout
+                else WindowInsets.systemBars.union(WindowInsets.mandatorySystemGestures)
             )
     ) {
         if (controlsVisible) BoxWithConstraints(
@@ -203,7 +205,11 @@ fun TabletTrackpad(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(if (controlsVisible) R.string.touch_area else R.string.touch_volume_menu_hint),
+                    stringResource(when {
+                        controlsVisible -> R.string.touch_area
+                        systemGesturesProtected -> R.string.touch_volume_menu_hint
+                        else -> R.string.touch_basic_guard_hint
+                    }),
                     color = Color(0xFF6E7983),
                 )
             }

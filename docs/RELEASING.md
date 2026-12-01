@@ -21,7 +21,7 @@ local device builds; upstream or other forks may use different certificates.
 
 To release a version, increment `versionCode` and `versionName` in
 `app/build.gradle.kts`, update `docs/RELEASE_NOTES.md`, and push the commit to
-`main`. Then create and push a matching tag, such as `v1.1.2`. The workflow
+`main`. Then create and push a matching tag, such as `v1.1.3`. The workflow
 checks that the tag matches the compiled APK's version and publishes only
 after building, testing, signing and checksum verification succeed. Do not
 reuse published tags; use a new version for subsequent releases.

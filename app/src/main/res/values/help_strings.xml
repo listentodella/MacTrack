@@ -104,6 +104,7 @@
         <item>Connection reset removes stored pairings; use it only when needed.</item>
     </string-array>
     <string-array name="help_touch_steps">
+        <item>Ordinary apps cannot fully block Home or notification gestures. Rooted/debug devices can use the optional system gesture helper described in the repository.</item>
         <item>Check that fingers start within the selected area.</item>
         <item>OEM three/four-finger system gestures may intercept input. Adjust those in the device system settings if needed.</item>
         <item>Try full screen to distinguish an area setting from a device touch limitation.</item>

@@ -45,7 +45,10 @@ drag. This is position-based filtering, not palm-shape detection.
 Device firmware or Android may suppress a large palm before the app receives
 any events. The app cannot restore missing touch data. Resting the palm on the
 desk avoids that limitation; no root access or device-specific driver changes
-are required by this feature.
+are required by the touch-area feature. An optional, separate
+[system gesture helper](SYSTEM_GESTURES.md) can suppress Android navigation on
+rooted/debug devices until the menu is shown. Without it, the app consumes Back
+while the menu is hidden, but Android may still handle protected edge gestures.
 
 The minimum-brightness option changes only this window. Showing the menu, editing settings,
 opening full controls, returning Home or switching apps returns brightness to
@@ -103,6 +106,12 @@ one toggle per long press, unchanged phone audio volume, settings access and
 brightness restoration. Hiding the menu increased the available touch area
 by 27.5% in its landscape layout.
 
+The 1.1.3 optional system gesture helper was checked on that debug phone:
+swipes from all four edges kept the touchpad active; showing the menu restored
+notification shade and Home gestures. Suspending the app's main thread
+released the restrictions in about 1.2 seconds, and killing the helper released
+them immediately through Binder token cleanup.
+
 For four pause/swipe trials per setting, the interval from outgoing HID ACL to
 the controller completion notification was 15.779–243.413 ms with idle protection
 off, and 4.934–19.364 ms with it on. Controller notifications may be batched;
@@ -110,8 +119,9 @@ these are not end-to-end touch-to-display measurements or universal guarantees.
 Other hardware, Android versions and hosts still need physical testing.
 
 This contribution excludes the prototype's optional root helper and its
-Lenovo-specific touch-driver mode. The portable build has no dependency on
-that helper. English and Simplified Chinese resources are provided.
+Lenovo-specific touch-driver mode. The app works without that helper or the
+separate optional system gesture helper. English and Simplified Chinese
+resources are provided.
 
 ## Development checks
 

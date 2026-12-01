@@ -3,6 +3,7 @@
     <string name="touch_surface_mode">Touch surface</string>
     <string name="touch_area">Touch area</string>
     <string name="touch_volume_menu_hint">Press a volume key to show the menu</string>
+    <string name="touch_basic_guard_hint">Press a volume key for the menu\nSystem edge gestures may still respond</string>
     <string name="touch_connected">Connected</string>
     <string name="touch_disconnected">Disconnected</string>
     <string name="touch_settings">Area settings</string>

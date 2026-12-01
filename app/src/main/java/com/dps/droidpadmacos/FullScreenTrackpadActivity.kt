@@ -19,6 +19,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.dps.droidpadmacos.bluetooth.HidConstants
 import com.dps.droidpadmacos.sensor.AirMouseSensor
 import com.dps.droidpadmacos.sensor.DeskMouseSensor
+import com.dps.droidpadmacos.system.GestureGuardClient
 import com.dps.droidpadmacos.settings.KeyboardLayout
 import com.dps.droidpadmacos.settings.KeyboardTheme
 import com.dps.droidpadmacos.touchpad.EnhancedGestureDetector
@@ -95,6 +97,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     private var tabletMode by mutableStateOf(TabletMode())
     private var tabletModeActive by mutableStateOf(true)
     private var tabletControlsVisible by mutableStateOf(false)
+    private val gestureGuard by lazy { GestureGuardClient(this, lifecycleScope) }
     private var editingTabletMode = false
     private var activityResumed = false
     private var windowFocused = false
@@ -110,14 +113,18 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         if (requestedOrientation != orientation) requestedOrientation = orientation
     }
 
-    private fun hideSystemBars() {
+    private fun updateSystemBars() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
+            if (tabletModeActive && tabletControlsVisible) show(WindowInsetsCompat.Type.systemBars())
+            else hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
     private fun applyTabletBrightness() {
+        updateSystemBars()
+        gestureGuard.setEnabled(tabletModeActive && activityResumed && windowFocused &&
+            !editingTabletMode && !tabletControlsVisible)
         window.attributes = window.attributes.apply {
             screenBrightness = tabletMode.brightnessOverride(
                 activityResumed, windowFocused,
@@ -141,7 +148,6 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         windowFocused = hasFocus
-        if (hasFocus) hideSystemBars()
         applyTabletBrightness()
         if (!hasFocus) cancelCurrentTouch()
     }
@@ -152,6 +158,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         writer.println("${prefix}TabletMode settings=$tabletMode bounds=$padBounds controls=$tabletControlBounds")
         writer.println("${prefix}TabletMode surface=$tabletSurfaceBounds")
         writer.println("${prefix}TrackpadWindow requestedOrientation=$requestedOrientation configurationOrientation=${resources.configuration.orientation}")
+        writer.println("${prefix}SystemGestureGuard protected=${gestureGuard.isProtected.value}")
         writer.println("${prefix}TabletMode forwarded=${touchGate.forwardedEvents} ignored=${touchGate.ignoredEvents} canceled=${touchGate.canceledGestures} filtered=${touchGate.filteredEvents} rawPointers=${touchGate.lastRawPointerCount} dispatchedPointers=${touchGate.lastDispatchedPointerCount}")
         writer.println("${prefix}${viewModel.browserGestureDiagnostics()}")
         writer.println("${prefix}${viewModel.idleLatencyDiagnostics()}")
@@ -224,7 +231,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
         // Make full screen and keep screen on using modern WindowInsets APIs
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        hideSystemBars()
+        updateSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         // Initialize air mouse sensor
@@ -239,6 +246,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
         setContent {
             DroidPadMacOSTheme {
+                val systemGesturesProtected by gestureGuard.isProtected.collectAsState()
                 FullScreenTrackpad(
                     viewModel = viewModel,
                     airMouseSensor = airMouseSensor,
@@ -261,6 +269,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
                     tabletMode = tabletMode,
                     tabletModeActive = tabletModeActive,
                     tabletControlsVisible = tabletControlsVisible,
+                    systemGesturesProtected = systemGesturesProtected,
                     onTabletModeChange = {
                         cancelCurrentTouch()
                         tabletMode = it
@@ -418,6 +427,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        gestureGuard.setEnabled(false)
         viewModel.setIdleProtectionActive(false)
         super.onDestroy()
         airMouseSensor?.stop()
@@ -1415,6 +1425,7 @@ fun FullScreenTrackpad(
     tabletMode: TabletMode = TabletMode(),
     tabletModeActive: Boolean = true,
     tabletControlsVisible: Boolean = false,
+    systemGesturesProtected: Boolean = false,
     onTabletModeChange: (TabletMode) -> Unit = {},
     onTabletModeActiveChange: (Boolean) -> Unit = {},
     onTabletEditingChange: (Boolean) -> Unit = {},
@@ -1422,6 +1433,7 @@ fun FullScreenTrackpad(
     onDesktop: () -> Unit = onBackPress
 ) {
     // Load context and preferences first
+    BackHandler(enabled = tabletModeActive && !tabletControlsVisible) { }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val settingsPrefs = remember { context.getSharedPreferences("DroidPadSettings", Context.MODE_PRIVATE) }
@@ -1646,6 +1658,7 @@ fun FullScreenTrackpad(
             detector = gestureDetector,
             connected = connection is com.dps.droidpadmacos.bluetooth.BluetoothHidService.ConnectionState.Connected,
             controlsVisible = tabletControlsVisible,
+            systemGesturesProtected = systemGesturesProtected,
             onModeChange = onTabletModeChange,
             onEditingChange = onTabletEditingChange,
             onBoundsChange = onTabletBoundsChange,
