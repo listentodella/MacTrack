@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -241,6 +242,7 @@ private fun TrackpadStatus(connected: Boolean) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrackpadButtons(
     onSettings: () -> Unit,
@@ -248,12 +250,17 @@ private fun TrackpadButtons(
     onDesktop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val context = LocalContext.current
+    FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TextButton(onClick = onSettings) { Text(stringResource(R.string.touch_settings)) }
+        TextButton(onClick = {
+            context.startActivity(android.content.Intent(context,
+                com.dps.droidpadmacos.system.GuardSetupActivity::class.java))
+        }) { Text(stringResource(R.string.guard_setup_title)) }
         TextButton(onClick = onClassic) { Text(stringResource(R.string.touch_full_controls)) }
         OutlinedButton(onClick = onDesktop) { Text(stringResource(R.string.touch_home)) }
     }

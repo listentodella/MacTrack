@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_setup_title">系统手势保护</string>
+    <string name="guard_enabled">启用手势保护</string>
+    <string name="guard_disabled">保护已关闭，屏幕边缘可触发系统手势。</string>
+    <string name="guard_intro">使用触控板时，避免误触回桌面、返回和通知栏。按任一音量键显示菜单后，恢复系统导航。支持无线调试的 Android 11 及以上设备无需 root、电脑或额外应用。</string>
+    <string name="guard_idle">普通模式：屏幕边缘仍可能触发系统手势。</string>
+    <string name="guard_searching">请打开「无线调试」，选择「使用配对码配对设备」。</string>
+    <string name="guard_code_found">已找到配对窗口。请保持窗口打开，在此通知中输入窗口显示的六位配对码。</string>
+    <string name="guard_pairing">正在与本机配对…</string>
+    <string name="guard_paired">已配对。请回到「无线调试」主页，完成激活。</string>
+    <string name="guard_starting">正在激活手势保护…</string>
+    <string name="guard_ready">保护服务已就绪。触控板菜单隐藏时生效；显示菜单或离开触控板后恢复系统导航。</string>
+    <string name="guard_failed">设置未完成。请保持 Wi-Fi 和无线调试开启，重新打开配对窗口后重试。若已配对，可在「手动设置」中填写连接端口重试。部分机型可能限制调试权限。</string>
+    <string name="guard_step_developer">1. 连接 Wi-Fi。若尚未启用开发者选项，请打开「关于手机」，连续点击七次「版本号」（各品牌名称可能不同）。</string>
+    <string name="guard_about_phone">打开关于手机</string>
+    <string name="guard_step_pair">2. 点击下方开始设置，允许通知，然后在开发者选项中开启「无线调试」，选择「使用配对码配对设备」。</string>
+    <string name="guard_start_setup">开始设置 / 重新激活</string>
+    <string name="guard_setup_again">打开无线调试</string>
+    <string name="guard_step_notification">3. 保持配对窗口打开。下拉通知栏，展开 DroidPad 通知，点击「输入配对码」，输入六位数字并发送。完成后返回 DroidPad。</string>
+    <string name="guard_restart_hint">激活后可以关闭无线调试，蓝牙触控板仍可使用。手机重启后，请重新开启无线调试并点击开始设置；配对记录仍在时，通常无需再次输入配对码。</string>
+    <string name="guard_notification_needed">请允许 DroidPad 通知，以便在不关闭系统配对窗口的情况下输入配对码。也可以使用手动设置。</string>
+    <string name="guard_settings_unavailable">请在系统设置中打开「开发者选项 → 无线调试」。</string>
+    <string name="guard_enter_code">输入配对码</string>
+    <string name="guard_code">六位配对码</string>
+    <string name="guard_cancel">取消设置</string>
+    <string name="guard_manual">手动设置</string>
+    <string name="guard_manual_hint">请用分屏保持系统配对窗口打开，同时在这里输入配对端口和配对码。配对成功后，填写「无线调试」主页上的连接端口。两种端口不同，连接仅限本机。</string>
+    <string name="guard_pairing_port">配对窗口中的端口</string>
+    <string name="guard_connect_port">无线调试主页的连接端口</string>
+    <string name="guard_pair">与本机配对</string>
+    <string name="guard_activate">激活保护</string>
+    <string name="guard_older_android">内置无线配对需要 Android 11 及以上。Android 10 仍可使用普通触控板；增强保护需要电脑辅助设置。</string>
+    <string name="guard_help">设置帮助与开源声明</string>
+</resources>

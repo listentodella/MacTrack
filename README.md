@@ -65,9 +65,9 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
   is off, with an option to follow system rotation instead.
 - **Hidden controls**: the touch surface uses the space previously occupied by
   the menu. Either volume key shows or hides it without changing phone volume.
-- **Optional system gesture guard**: rooted/debug devices can suppress Home,
-  Back and notification gestures until the menu is shown. Ordinary apps remain
-  subject to Android's protected edges. See [setup](docs/SYSTEM_GESTURES.md).
+- **Built-in system gesture setup**: supported Android 11+ devices can pair
+  through wireless debugging inside DroidPad, without root or Shizuku. Protection
+  releases when the menu is shown. See [setup and limits](docs/SYSTEM_GESTURES.md).
 - **Browser gestures**: two-finger back/forward and conservative pinch-to-zoom
   using Mac shortcuts.
 - **Optional idle latency protection**: keeps the connection active while the

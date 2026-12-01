@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_setup_title">System gesture protection</string>
+    <string name="guard_enabled">Enable gesture protection</string>
+    <string name="guard_disabled">Protection is turned off. System edge gestures remain available.</string>
+    <string name="guard_intro">Prevent accidental Home, Back and notification gestures while using the touchpad. Press either volume key to show the menu and restore system navigation. No root, computer or extra app is required on supported Android 11+ devices.</string>
+    <string name="guard_idle">Basic mode: system edge gestures may still respond.</string>
+    <string name="guard_searching">Open Wireless debugging and choose Pair device with pairing code.</string>
+    <string name="guard_code_found">Pairing window found. Keep it open and enter its six-digit code from this notification.</string>
+    <string name="guard_pairing">Pairing with this device…</string>
+    <string name="guard_paired">Paired. Return to the Wireless debugging page to finish activation.</string>
+    <string name="guard_starting">Activating gesture protection…</string>
+    <string name="guard_ready">Protection service is ready. It takes effect when the touchpad menu is hidden and releases when the menu is shown or you leave the touchpad.</string>
+    <string name="guard_failed">Setup did not finish. Keep Wi-Fi and Wireless debugging on, reopen the pairing window and try again. If already paired, try the connection port under Manual setup. Some devices restrict debugging permissions.</string>
+    <string name="guard_step_developer">1. Connect to Wi-Fi. If Developer options are not enabled, open About phone and tap Build number seven times (the name may differ by brand).</string>
+    <string name="guard_about_phone">Open About phone</string>
+    <string name="guard_step_pair">2. Start setup below, allow notifications, then enable Wireless debugging in Developer options. Choose Pair device with pairing code.</string>
+    <string name="guard_start_setup">Start setup / reactivate</string>
+    <string name="guard_setup_again">Open wireless debugging</string>
+    <string name="guard_step_notification">3. Keep the pairing window open. Pull down notifications, expand the DroidPad notification, tap Enter pairing code and send the six digits. When complete, return to DroidPad.</string>
+    <string name="guard_restart_hint">After activation, wireless debugging can be turned off; Bluetooth touchpad control keeps working. After a reboot, enable wireless debugging and run setup again. The saved pairing usually avoids entering a new code.</string>
+    <string name="guard_notification_needed">Enable DroidPad notifications to enter the pairing code without closing the system pairing window. Manual setup is also available.</string>
+    <string name="guard_settings_unavailable">Open Developer options → Wireless debugging in system settings.</string>
+    <string name="guard_enter_code">Enter pairing code</string>
+    <string name="guard_code">Six-digit pairing code</string>
+    <string name="guard_cancel">Cancel setup</string>
+    <string name="guard_manual">Manual setup</string>
+    <string name="guard_manual_hint">Use split screen to keep the system pairing window open while entering its port and code here. After pairing, use the separate connection port on the main Wireless debugging page. The two ports are different. All connections stay on this device.</string>
+    <string name="guard_pairing_port">Pairing window port</string>
+    <string name="guard_connect_port">Wireless debugging connection port</string>
+    <string name="guard_pair">Pair this device</string>
+    <string name="guard_activate">Activate protection</string>
+    <string name="guard_older_android">Built-in wireless pairing requires Android 11 or later. On Android 10, ordinary touchpad control remains available; enhanced protection needs a computer-assisted setup.</string>
+    <string name="guard_help">Setup help and open-source notices</string>
+</resources>

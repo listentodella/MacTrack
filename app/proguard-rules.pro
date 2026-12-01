@@ -10,6 +10,10 @@
 
 # Optional ADB entry point; runs outside the ordinary app process.
 -keep class com.dps.droidpadmacos.system.GestureGuardServer { *; }
+-keep class com.dps.droidpadmacos.system.GestureGuardBridge { *; }
+# LibADB selects the bundled TLS provider using reflection.
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
 
 # Keep Bluetooth HID related classes
 -keep class com.dps.droidpadmacos.bluetooth.** { *; }

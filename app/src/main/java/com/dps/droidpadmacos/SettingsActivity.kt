@@ -121,6 +121,14 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 // UI Appearance Settings
+                SettingsSection(title = stringResource(R.string.guard_setup_title)) {
+                    val guardContext = androidx.compose.ui.platform.LocalContext.current
+                    Text(stringResource(R.string.guard_intro))
+                    TextButton(onClick = {
+                        guardContext.startActivity(android.content.Intent(guardContext,
+                            com.dps.droidpadmacos.system.GuardSetupActivity::class.java))
+                    }) { Text(stringResource(R.string.guard_start_setup)) }
+                }
                 SettingsSection(title = stringResource(R.string.ui_language)) {
                     val languageContext = androidx.compose.ui.platform.LocalContext.current
                     Text(stringResource(R.string.ui_language_hint))

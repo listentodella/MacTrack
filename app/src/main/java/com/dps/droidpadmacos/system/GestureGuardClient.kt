@@ -19,18 +19,22 @@ import kotlinx.coroutines.withContext
 
 /** Optional privileged helper; leases stop renewing if the main thread stops responding. */
 class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
+    private val app = context.applicationContext
+    private val prefs = context.getSharedPreferences("DroidPadSettings", Context.MODE_PRIVATE)
     private val directory = File(context.filesDir, "gesture-guard")
     private val protectedState = MutableStateFlow(false)
     val isProtected = protectedState.asStateFlow()
     private var worker: Job? = null
 
     fun setEnabled(enabled: Boolean) {
-        if (enabled == (worker != null)) return
+        val requested = enabled && prefs.getBoolean("guard_enabled", true)
+        if (requested == (worker != null)) return
         worker?.cancel()
         worker = null
         protectedState.value = false
-        if (!enabled) return
+        if (!requested) return
         worker = scope.launch {
+            var connection: GuardConnection? = null
             val lease = File(directory, "lease-${UUID.randomUUID()}")
             val temporary = File(directory, "${lease.name}.tmp")
             val status = File(directory, "status")
@@ -39,6 +43,14 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                     // Capture on the UI thread, before doing file IO. An ANR cannot renew a lease.
                     val now = SystemClock.uptimeMillis()
                     protectedState.value = withContext(Dispatchers.IO) {
+                        // Prefer the built-in, non-root helper. Retain compatibility with 1.1.3's helper.
+                        try {
+                            if (connection == null) connection = GuardConnection(app)
+                            return@withContext connection!!.renew(now)
+                        } catch (_: Exception) {
+                            try { connection?.close() } catch (_: Exception) { }
+                            connection = null
+                        }
                         try {
                             directory.mkdirs()
                             if (status.createNewFile()) status.writeText("0 0\n")
@@ -55,6 +67,7 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                 }
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) {
+                    try { connection?.close() } catch (_: Exception) { }
                     lease.delete()
                     temporary.delete()
                 }
