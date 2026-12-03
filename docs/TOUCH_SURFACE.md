@@ -15,10 +15,13 @@ This contribution adds English resources and updates the compatibility hint.
 
 The default area is full screen below 600 dp smallest width and bottom right
 (40% width, 45% height) on larger screens. Existing area preferences are retained.
-The area uses fractions of the usable screen, excluding controls and navigation
-edges. It follows the visible screen when rotated: bottom right stays bottom
-right. The trackpad opens in immersive landscape by default, including when
-system auto-rotate is disabled, and supports both landscape directions. Turn
+With the menu hidden, the full-screen preset uses the entire window up to any
+display cutout. Opening the menu reserves room for the controls and system bars.
+Custom areas use fractions of the available space and reserve navigation edges
+unless system gesture protection is active. On rotation, bottom right stays
+bottom right. Startup and pairing follow the system orientation. Once the host is
+ready for input and DroidPad is in front, the trackpad opens in immersive landscape
+by default, even with system auto-rotate disabled. It supports both landscape directions. Turn
 off **Use landscape orientation** under **Area settings → Touch area** to
 follow system rotation and its lock. This preference is saved with Done;
 Cancel leaves it unchanged. It applies only to the trackpad activity and does
@@ -45,15 +48,23 @@ drag. This is position-based filtering, not palm-shape detection.
 Device firmware or Android may suppress a large palm before the app receives
 any events. The app cannot restore missing touch data. Resting the palm on the
 desk avoids that limitation; no root access or device-specific driver changes
-are required by the touch-area feature. An optional, separate
-[system gesture helper](SYSTEM_GESTURES.md) can suppress Android navigation on
-rooted/debug devices until the menu is shown. Without it, the app consumes Back
+are required by the touch-area feature. The built-in
+[system gesture protection](SYSTEM_GESTURES.md) setup can suppress Android navigation
+on supported Android 11+ devices without root until the menu is shown. Without it, the app consumes Back
 while the menu is hidden, but Android may still handle protected edge gestures.
 
 The minimum-brightness option changes only this window. Showing the menu, editing settings,
 opening full controls, returning Home or switching apps returns brightness to
 system control. The screen remains on at the lowest brightness Android allows;
 this is not screen-off input.
+
+## Configurable gestures
+
+Version 1.3 adds **Gesture settings** to the volume-key menu. See
+[defaults, scrolling, dragging, Mac shortcuts and remaining limits](GESTURES.md).
+All bindings and recognition options are saved on change. Three-finger down now
+opens App Exposé by default; choose Show Desktop in the mapping list to restore
+the old behavior. Four-finger spread shows the desktop.
 
 ## Browser gestures
 
@@ -84,7 +95,7 @@ active. No Bluetooth system configuration or HID descriptor is changed.
 
 ## Compatibility and evidence
 
-The code uses standard Android APIs within the existing Android 10+ minimum.
+The minimum is Android 8.0 (API 26). Android 8 uses an experimental BLE HID transport with peripheral advertising; Android 9+ retains classic HID Device. See [Android 8 compatibility](ANDROID_8.md).
 The device still needs Bluetooth HID Device support and normal Bluetooth
 permissions. OEM system gestures may intercept fingers before the app sees
 them; configure those using the system settings on the particular device.

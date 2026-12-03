@@ -234,6 +234,9 @@ fun SettingsScreen(
 
                 // Gestures
                 SettingsSection(title = stringResource(R.string.ui_gestures)) {
+                    val gestureContext = androidx.compose.ui.platform.LocalContext.current
+                    TextButton(onClick = { gestureContext.startActivity(android.content.Intent(gestureContext,
+                        GestureSettingsActivity::class.java)) }) { Text(stringResource(R.string.gestures_title)) }
                     SwitchSetting(
                         title = stringResource(R.string.ui_three_finger),
                         description = stringResource(R.string.ui_three_finger_hint),

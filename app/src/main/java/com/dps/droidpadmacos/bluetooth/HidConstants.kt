@@ -160,6 +160,7 @@ object HidConstants {
     // 0xC0 = Combo keyboard+pointing device (most compatible)
     // 0x80 = Pointing device only
     // 0x40 = Keyboard only
+    @androidx.annotation.RequiresApi(28)
     fun getSdpSettings(): BluetoothHidDeviceAppSdpSettings {
         return BluetoothHidDeviceAppSdpSettings(
             DEVICE_NAME,
@@ -171,6 +172,7 @@ object HidConstants {
     }
 
     // QoS Settings
+    @androidx.annotation.RequiresApi(28)
     fun getQosSettings(): BluetoothHidDeviceAppQosSettings {
         return BluetoothHidDeviceAppQosSettings(
             BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT,

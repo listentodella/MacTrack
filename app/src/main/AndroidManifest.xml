@@ -68,7 +68,6 @@
         <activity
             android:name=".FullScreenTrackpadActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.DroidPadMacOS" />
 
         <!-- Onboarding Activity -->
@@ -93,6 +92,7 @@
 
         <!-- Foreground service to keep HID connection alive -->
         <activity android:name=".system.GuardSetupActivity" android:exported="false" />
+        <activity android:name=".GestureSettingsActivity" android:exported="false" />
         <service android:name=".system.PairingService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

@@ -111,6 +111,7 @@ fun saveTabletMode(prefs: SharedPreferences, mode: TabletMode) {
         .putBoolean("tablet_pinch_zoom", s.pinchZoom)
         .putBoolean("tablet_idle_latency_protection", s.idleLatencyProtection)
         .putBoolean("tablet_landscape", s.landscape)
+        .apply { if (s.twoFingerNavigation) putBoolean("gesture_horizontal_scroll", false) }
         .apply()
 }
 
@@ -145,13 +146,15 @@ fun TabletTrackpad(
         }
     }
 
-    // Keep system navigation edges available even when the bars are hidden.
     Column(
         Modifier.fillMaxSize()
             .background(Color.Black)
             .windowInsetsPadding(
-                if (systemGesturesProtected && !controlsVisible) WindowInsets.displayCutout
-                else WindowInsets.systemBars.union(WindowInsets.mandatorySystemGestures)
+                if (!controlsVisible && (!mode.restrictTouch || systemGesturesProtected)) {
+                    WindowInsets.displayCutout
+                } else {
+                    WindowInsets.systemBars.union(WindowInsets.mandatorySystemGestures)
+                }
             )
     ) {
         if (controlsVisible) BoxWithConstraints(
@@ -190,6 +193,7 @@ fun TabletTrackpad(
             val density = LocalDensity.current
             val area =
                 mode.bounds(with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() })
+            SideEffect { detector.setSurfaceWidth(area.right - area.left) }
             Box(
                 Modifier.absoluteOffset { IntOffset(area.left.roundToInt(), area.top.roundToInt()) }
                     .size(
@@ -201,6 +205,7 @@ fun TabletTrackpad(
                     .onGloballyPositioned {
                         val r = it.boundsInWindow()
                         padBounds = TouchBounds(r.left, r.top, r.right, r.bottom)
+                        detector.setSurfaceWidth(r.right - r.left)
                     }
                     .pointerInteropFilter { detector.handleTouchEvent(it) },
                 contentAlignment = Alignment.Center,
@@ -257,6 +262,9 @@ private fun TrackpadButtons(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TextButton(onClick = onSettings) { Text(stringResource(R.string.touch_settings)) }
+        TextButton(onClick = {
+            context.startActivity(android.content.Intent(context, com.dps.droidpadmacos.GestureSettingsActivity::class.java))
+        }) { Text(stringResource(R.string.gestures_title)) }
         TextButton(onClick = {
             context.startActivity(android.content.Intent(context,
                 com.dps.droidpadmacos.system.GuardSetupActivity::class.java))
@@ -416,6 +424,11 @@ private fun TabletModeEditor(
                             )
                         }
                         Text(stringResource(R.string.touch_navigation_hint))
+                        val gestureContext = LocalContext.current
+                        TextButton(onClick = {
+                            gestureContext.startActivity(android.content.Intent(gestureContext,
+                                com.dps.droidpadmacos.GestureSettingsActivity::class.java))
+                        }) { Text(stringResource(R.string.gestures_title)) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.touch_pinch), Modifier.weight(1f))
                             Switch(

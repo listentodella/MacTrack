@@ -23,7 +23,7 @@ APK 由 GitHub Actions 自动构建和签名；后续版本可直接覆盖更新
 
 ## 设备要求与连接
 
-安卓设备需要 Android 10 及以上，并支持 Bluetooth HID Device。Mac 需要支持蓝牙，
+安卓设备最低 Android 8.0。Android 8 使用实验性低功耗蓝牙 HID 兼容模式，要求支持 BLE 外围广播；Android 9 及以上使用原有 Bluetooth HID Device。详见 [Android 8 兼容说明](docs/ANDROID_8.md)。Mac 需要支持蓝牙，
 系统要求为 macOS 10.12 及以上。
 
 1. 打开 DroidPad，授予蓝牙权限。
@@ -45,6 +45,9 @@ APK 由 GitHub Actions 自动构建和签名；后续版本可直接覆盖更新
 及以上设备无需 root、电脑或 Shizuku，即可在隐藏菜单时屏蔽系统手势，唤出菜单时恢复。
 首次需要按系统提示授权，手机重启后需要重新激活；部分机型会限制调试权限。
 详见[系统手势说明](docs/SYSTEM_GESTURES.md)。
+
+菜单中的「手势设置」可配置四指动作、三指拖移、横向／惯性滚动、双指双击、
+查词，以及旋转和边缘手势的快捷键。详见[手势说明和限制](docs/GESTURES.md)。
 
 “区域设置 → 手势与省电”可调整最低亮度、浏览器手势和“减少起步延迟”。
 延迟优化会增加使用期间的蓝牙耗电，默认关闭，遇到起步迟滞时可开启。

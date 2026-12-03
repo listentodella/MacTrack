@@ -64,7 +64,7 @@
         <item>Move one finger to move the pointer; tap once for left click.</item>
         <item>Hold one finger briefly to begin dragging; lift it to release.</item>
         <item>Tap with two fingers for right click; move two fingers vertically to scroll.</item>
-        <item>Three-finger swipes open Mission Control, show the desktop or switch spaces. Four-finger horizontal swipes also switch spaces.</item>
+        <item>Three/four fingers up: Mission Control; down: all windows of the current app; sideways: switch spaces. Spread four fingers to show the desktop. Change actions in Gesture settings.</item>
     </string-array>
     <string-array name="help_browser_steps">
         <item>Swipe two fingers right to go back, left to go forward. The action commits on release.</item>
@@ -104,7 +104,7 @@
         <item>Connection reset removes stored pairings; use it only when needed.</item>
     </string-array>
     <string-array name="help_touch_steps">
-        <item>Ordinary apps cannot fully block Home or notification gestures. Rooted/debug devices can use the optional system gesture helper described in the repository.</item>
+        <item>Open System gesture protection for built-in non-root setup on supported Android 11+ devices. Phone reboots require reactivation.</item>
         <item>Check that fingers start within the selected area.</item>
         <item>OEM three/four-finger system gestures may intercept input. Adjust those in the device system settings if needed.</item>
         <item>Try full screen to distinguish an area setting from a device touch limitation.</item>

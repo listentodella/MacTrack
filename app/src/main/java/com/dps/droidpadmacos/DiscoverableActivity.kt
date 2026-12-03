@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,6 +46,7 @@ import com.dps.droidpadmacos.ui.theme.DroidPadMacOSTheme
 import com.dps.droidpadmacos.ui.theme.extendedColors
 import com.dps.droidpadmacos.viewmodel.TrackpadViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 class DiscoverableActivity : ComponentActivity() {
 
@@ -51,7 +56,6 @@ class DiscoverableActivity : ComponentActivity() {
 
     private val viewModel: TrackpadViewModel by viewModels()
     private var bluetoothAdapter: BluetoothAdapter? = null
-    private var hasNavigatedToTrackpad = false  // Prevent multiple navigations
 
     // BroadcastReceiver to listen for Bluetooth device connections
     private val bluetoothReceiver = object : BroadcastReceiver() {
@@ -64,7 +68,7 @@ class DiscoverableActivity : ComponentActivity() {
                         @Suppress("DEPRECATION")
                         intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                     }
-                    Log.d(TAG, "Device connected: ${device?.name} - ${device?.address}")
+                    Log.d(TAG, "Device connected: ${device?.address}")
                 }
                 BluetoothAdapter.ACTION_SCAN_MODE_CHANGED -> {
                     val scanMode = intent.getIntExtra(BluetoothAdapter.EXTRA_SCAN_MODE, BluetoothAdapter.SCAN_MODE_NONE)
@@ -93,32 +97,9 @@ class DiscoverableActivity : ComponentActivity() {
         }
         registerReceiver(bluetoothReceiver, filter)
 
-        // Listen for HID connection state changes
         lifecycleScope.launch {
-            viewModel.connectionState.collect { state ->
-                Log.d(TAG, "Connection state: $state")
-
-                when (state) {
-                    is BluetoothHidService.ConnectionState.Connected -> {
-                        // Prevent multiple navigations
-                        if (!hasNavigatedToTrackpad) {
-                            hasNavigatedToTrackpad = true
-                            Log.d(TAG, "Mac connected! Navigating to trackpad...")
-                            // Navigate to full screen trackpad
-                            delay(500) // Small delay for smooth transition
-                            val intent = Intent(this@DiscoverableActivity, FullScreenTrackpadActivity::class.java).apply {
-                                putExtra("CONNECTION_MODE", "BLUETOOTH")
-                                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            }
-                            startActivity(intent)
-                            finish()
-                        }
-                    }
-                    else -> {
-                        // Still waiting
-                    }
-                }
-            }
+            viewModel.connectionState.first { it is BluetoothHidService.ConnectionState.Connected }
+            finish()
         }
 
         setContent {
@@ -132,6 +113,11 @@ class DiscoverableActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        super.dump(prefix, fd, writer, args)
+        writer.println(prefix + BluetoothHidService.getInstance(this).transportDiagnostics())
     }
 
     override fun onDestroy() {
@@ -226,10 +212,14 @@ fun DiscoverableScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Box(
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < 700.dp || maxWidth < 360.dp
+            val radarSize = if (compact) 96.dp else 280.dp
+            Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(if (compact) 16.dp else 32.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -241,14 +231,14 @@ fun DiscoverableScreen(
             ) {
                 // Radar/Connection Animation
                 Box(
-                    modifier = Modifier.size(280.dp),
+                    modifier = Modifier.size(radarSize),
                     contentAlignment = Alignment.Center
                 ) {
                     // Expanding rings (radar effect)
                     if (connectionState !is BluetoothHidService.ConnectionState.Connected) {
                         Box(
                             modifier = Modifier
-                                .size(140.dp)
+                                .size(radarSize / 2)
                                 .scale(ring1Scale)
                                 .border(
                                     width = 2.dp,
@@ -259,7 +249,7 @@ fun DiscoverableScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(140.dp)
+                                .size(radarSize / 2)
                                 .scale(ring2Scale)
                                 .border(
                                     width = 2.dp,
@@ -270,7 +260,7 @@ fun DiscoverableScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(140.dp)
+                                .size(radarSize / 2)
                                 .scale(ring3Scale)
                                 .border(
                                     width = 2.dp,
@@ -283,7 +273,7 @@ fun DiscoverableScreen(
                     // Center icon
                     Box(
                         modifier = Modifier
-                            .size(140.dp)
+                            .size(radarSize / 2)
                             .background(
                                 color = when (connectionState) {
                                     is BluetoothHidService.ConnectionState.Connected -> MaterialTheme.extendedColors.successContainer
@@ -309,12 +299,12 @@ fun DiscoverableScreen(
                         Image(
                             painter = painterResource(id = R.drawable.img_macbook),
                             contentDescription = "Mac",
-                            modifier = Modifier.size(90.dp)
+                            modifier = Modifier.size(radarSize * (90f / 280f))
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(if (compact) 12.dp else 48.dp))
 
                 // Status Text
                 Text(
@@ -322,16 +312,22 @@ fun DiscoverableScreen(
                         is BluetoothHidService.ConnectionState.Registered -> stringResource(R.string.ui_waiting_mac)
                         is BluetoothHidService.ConnectionState.Connecting -> stringResource(R.string.ui_pairing)
                         is BluetoothHidService.ConnectionState.Connected -> stringResource(R.string.ui_connected_success)
+                        is BluetoothHidService.ConnectionState.Error -> stringResource(R.string.ui_connection_error)
                         else -> stringResource(R.string.ui_ready_pair_title)
                     },
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(if (compact) 12.dp else 16.dp))
+
+                if (connectionState is BluetoothHidService.ConnectionState.Error) {
+                    Text(connectionState.message, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(12.dp))
+                }
 
                 // Instructions
                 Card(
@@ -342,10 +338,16 @@ fun DiscoverableScreen(
                     shape = RoundedCornerShape(20.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.padding(if (compact) 16.dp else 24.dp),
                         horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
                     ) {
+                        if (Build.VERSION.SDK_INT < 28) {
+                            val context = LocalContext.current
+                            Button(onClick = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
+                                Text(stringResource(R.string.ui_ble_open_settings))
+                            }
+                        }
                         Text(
                             text = stringResource(R.string.ui_on_mac),
                             style = MaterialTheme.typography.titleMedium,
@@ -354,13 +356,13 @@ fun DiscoverableScreen(
                         )
 
                         InstructionItem("1", stringResource(R.string.ui_mac_settings_step))
-                        InstructionItem("2", stringResource(R.string.ui_find_droidpad_step))
+                        InstructionItem("2", if (Build.VERSION.SDK_INT < 28) stringResource(R.string.ui_ble_find_device, com.dps.droidpadmacos.bluetooth.BleHidProtocol.deviceName(Build.MODEL)) else stringResource(R.string.ui_find_droidpad_step))
                         InstructionItem("3", stringResource(R.string.ui_click_connect_step))
 
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = stringResource(R.string.ui_discoverable_hint),
+                            text = if (Build.VERSION.SDK_INT < 28) stringResource(R.string.ui_ble_discoverable_hint) else stringResource(R.string.ui_discoverable_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             lineHeight = 20.sp
@@ -368,14 +370,14 @@ fun DiscoverableScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(if (compact) 16.dp else 24.dp))
 
                 // Cancel button
                 OutlinedButton(
                     onClick = onCancel,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
+                        .height(if (compact) 48.dp else 56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
@@ -385,6 +387,7 @@ fun DiscoverableScreen(
                     )
                 }
             }
+        }
         }
     }
 }

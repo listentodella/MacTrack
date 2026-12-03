@@ -15,6 +15,8 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 
 /** Started explicitly through ADB on a rooted/debug device, never by the app itself. */
+// Optional shell helper: never launched by the Android 8.0 BLE backend.
+@androidx.annotation.RequiresApi(27)
 public final class GestureGuardServer {
     private static final String PACKAGE = "com.dps.droidpadmacos";
     private static final int DISABLE_NAVIGATION = 0x03610000; // expand, home, back, recents, search

@@ -42,12 +42,12 @@ DroidPad is an Android application that enables your Android phone or tablet to 
 
 ### How It Works
 
-DroidPad uses the standard Bluetooth HID protocol to register your Android device as a pointing device with macOS. Once paired, your Mac recognizes it as a standard trackpad, requiring no additional software installation on your Mac. The connection is direct and works immediately after the initial pairing process.
+DroidPad uses the standard Bluetooth HID protocol to register your Android device as a pointing device with macOS. Once paired, your Mac receives standard mouse and keyboard events, requiring no companion app. Advanced actions use keyboard shortcuts rather than Apple multitouch reports. The connection is direct and works immediately after the initial pairing process.
 
 ### Key Highlights
 
 - 🎯 **Zero Configuration**: Works out of the box with standard Bluetooth HID protocol
-- 🖱️ **Full Trackpad Experience**: Multi-touch gestures, scrolling, clicking, and more
+- 🖱️ **Touch Gestures**: Multi-touch gestures, scrolling, clicking, and more
 - ✈️ **Air Mouse Mode**: Use your device's gyroscope for cursor control
 - ⌨️ **macOS Shortcuts**: Built-in support for Mission Control, App Switcher, and Show Desktop
 - 🔄 **Auto-Reconnect**: Automatically reconnects to previously paired devices
@@ -68,6 +68,9 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
 - **Built-in system gesture setup**: supported Android 11+ devices can pair
   through wireless debugging inside DroidPad, without root or Shizuku. Protection
   releases when the menu is shown. See [setup and limits](docs/SYSTEM_GESTURES.md).
+- **Configurable gestures**: four-finger directions/pinch/spread, three-finger
+  drag, lookup, horizontal/inertial scrolling and double tap. Open **Gesture settings**
+  from the volume-key menu. See [defaults, Mac setup and limits](docs/GESTURES.md).
 - **Browser gestures**: two-finger back/forward and conservative pinch-to-zoom
   using Mac shortcuts.
 - **Optional idle latency protection**: keeps the connection active while the
@@ -85,9 +88,9 @@ compatibility limits and validation details.
   - Single finger drag for cursor movement
   - Single tap for left click
   - Two-finger tap for right click
-  - Two-finger scroll (vertical)
+  - Vertical or horizontal scrolling, with optional inertia
   - Pinch-to-zoom gestures
-  - Three-finger gestures for Mission Control and Show Desktop
+  - Three/four-finger window gestures and optional three-finger drag
   - Four-finger swipe for desktop switching
 
 - **Air Mouse Mode**: 
@@ -97,9 +100,9 @@ compatibility limits and validation details.
 
 - **macOS Integration**:
   - Mission Control (3-finger swipe up or button)
-  - Show Desktop (3-finger swipe down or button)
+  - App Exposé (three/four fingers down); Show Desktop (four-finger spread or button)
   - App Switcher (Cmd+Tab via button)
-  - Native macOS gesture support
+  - Configurable gesture-to-shortcut mappings; see [capabilities and limits](docs/GESTURES.md)
 
 - **Device Management**:
   - Recent devices list with quick reconnect
@@ -119,8 +122,8 @@ compatibility limits and validation details.
 ## 📋 Requirements
 
 ### Android Device
-- **Minimum SDK**: Android 10 (API 29)
-- **Target SDK**: Android 14 (API 36)
+- **Minimum SDK**: Android 8.0 (API 26); Android 8 uses experimental BLE HID and requires BLE peripheral advertising. Android 9+ keeps classic HID Device.
+- **Target SDK**: Android 16 (API 36)
 - **Bluetooth**: Bluetooth 4.0+ with HID support
 - **Hardware**: 
   - Touchscreen (required)
@@ -135,9 +138,9 @@ compatibility limits and validation details.
 
 ## 🚀 Installation
 
-### Option 1: Download APK (Coming Soon)
+### Option 1: Download APK
 
-1. Download the latest APK from the [Releases](https://github.com/Tolstoyj/MacTrack/releases) page
+1. Download the latest APK from the [Releases](https://github.com/listentodella/MacTrack/releases) page
 2. Enable "Install from Unknown Sources" on your Android device
 3. Install the APK file
 4. Grant Bluetooth permissions when prompted
@@ -228,11 +231,15 @@ Automatically launches when connected. Features:
 | **1 Finger Drag** | Move cursor |
 | **1 Finger Tap** | Left click |
 | **2 Finger Tap** | Right click |
-| **2 Finger Scroll** | Vertical scroll |
+| **2 Finger Scroll** | Vertical; optional horizontal and inertia |
 | **2 Finger Pinch** | Zoom in/out |
 | **3 Finger Swipe Up** | Mission Control |
-| **3 Finger Swipe Down** | Show Desktop |
+| **3 / 4 Finger Swipe Down** | App Exposé |
 | **4 Finger Swipe Left/Right** | Switch desktops |
+| **4 Finger Spread** | Show Desktop |
+| **3 Finger Drag** | Optional; uses four fingers for system swipes |
+| **3 Finger Tap** | Look up word under pointer |
+| **2 Finger Double Tap** | Toggle page zoom (shortcut approximation) |
 
 ### Air Mouse Mode
 
@@ -487,7 +494,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🗺️ Roadmap
 
-- [ ] Customizable gesture sensitivity
+- [x] Customizable gesture sensitivity and action mappings
 - [ ] Additional macOS shortcuts
 - [ ] Windows/Linux support
 - [ ] Battery optimization improvements

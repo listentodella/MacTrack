@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +63,9 @@ import com.dps.droidpadmacos.system.GestureGuardClient
 import com.dps.droidpadmacos.settings.KeyboardLayout
 import com.dps.droidpadmacos.settings.KeyboardTheme
 import com.dps.droidpadmacos.touchpad.EnhancedGestureDetector
+import com.dps.droidpadmacos.touchpad.GestureSlot
+import com.dps.droidpadmacos.bluetooth.BluetoothHidService
+import com.dps.droidpadmacos.settings.GesturePreferences
 import com.dps.droidpadmacos.touchpad.TabletMode
 import com.dps.droidpadmacos.touchpad.TabletTouchGate
 import com.dps.droidpadmacos.touchpad.TouchBounds
@@ -106,6 +110,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     private var tabletSurfaceBounds = TouchBounds.EMPTY
     private val touchGate = TabletTouchGate()
     private var tabletGestureDownTime = 0L
+    internal var resetTouchGestures: (() -> Unit)? = null
 
     private fun applyTrackpadOrientation() {
         val orientation = if (tabletMode.landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -136,6 +141,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     }
 
     private fun cancelCurrentTouch() {
+        resetTouchGestures?.invoke()
         val now = android.os.SystemClock.uptimeMillis()
         val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
         cancel.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
@@ -143,6 +149,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         touchGate.reset()
         tabletGestureDownTime = 0L
         viewModel.sendMouseButtonRelease()
+        viewModel.cancelGestureOutput()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -161,6 +168,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         writer.println("${prefix}SystemGestureGuard protected=${gestureGuard.isProtected.value}")
         writer.println("${prefix}TabletMode forwarded=${touchGate.forwardedEvents} ignored=${touchGate.ignoredEvents} canceled=${touchGate.canceledGestures} filtered=${touchGate.filteredEvents} rawPointers=${touchGate.lastRawPointerCount} dispatchedPointers=${touchGate.lastDispatchedPointerCount}")
         writer.println("${prefix}${viewModel.browserGestureDiagnostics()}")
+        writer.println("${prefix}${viewModel.gestureDiagnostics()}")
         writer.println("${prefix}${viewModel.idleLatencyDiagnostics()}")
     }
 
@@ -225,6 +233,10 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (viewModel.connectionState.value !is BluetoothHidService.ConnectionState.Connected) {
+            finish()
+            return
+        }
         tabletMode = loadTabletMode(prefs, resources.configuration.smallestScreenWidthDp)
         applyTrackpadOrientation()
         tabletModeActive = savedInstanceState?.getBoolean("tablet_mode_active", true) ?: true
@@ -415,6 +427,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        tabletMode = loadTabletMode(prefs, resources.configuration.smallestScreenWidthDp)
         activityResumed = true
         applyTabletBrightness()
         // Restart sensors if they were enabled
@@ -1539,8 +1552,18 @@ fun FullScreenTrackpad(
     val showGestureGuide by remember { mutableStateOf(settingsPrefs.getBoolean("show_gesture_guide", true)) }
     val showConnectionStatus by remember { mutableStateOf(settingsPrefs.getBoolean("show_connection_status", true)) }
     val minimalistMode by remember { mutableStateOf(settingsPrefs.getBoolean("minimalist_mode", false)) }
-    val trackpadSensitivity by remember { mutableFloatStateOf(settingsPrefs.getFloat("trackpad_sensitivity", 1.0f)) }
-    val scrollSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("scroll_speed", 1.0f)) }
+    var trackpadSensitivity by remember { mutableFloatStateOf(settingsPrefs.getFloat("trackpad_sensitivity", 1.0f)) }
+    var scrollSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("scroll_speed", 1.0f)) }
+    var gestureConfig by remember { mutableStateOf(GesturePreferences.load(settingsPrefs)) }
+    DisposableEffect(settingsPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            gestureConfig = GesturePreferences.load(settingsPrefs)
+            trackpadSensitivity = settingsPrefs.getFloat("trackpad_sensitivity", 1.0f)
+            scrollSpeed = settingsPrefs.getFloat("scroll_speed", 1.0f)
+        }
+        settingsPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { settingsPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var touchFxPoints by remember { mutableStateOf<List<TouchFxPoint>>(emptyList()) }
 
     // Handle air mouse toggle
@@ -1577,13 +1600,12 @@ fun FullScreenTrackpad(
 
     val touchDensity = LocalDensity.current.density
     val gestureDetector = remember(trackpadSensitivity, scrollSpeed, haptic, touchDensity,
-                                  tabletMode.twoFingerNavigation, tabletMode.pinchZoom) {
+                                  tabletMode.twoFingerNavigation, tabletMode.pinchZoom, gestureConfig) {
+        val perform: (GestureSlot) -> Unit = { slot -> viewModel.performGesture(slot, gestureConfig.binding(slot)) }
         EnhancedGestureDetector(
             onMove = { deltaX, deltaY ->
                 // Apply sensitivity setting
-                val adjustedDeltaX = (deltaX * trackpadSensitivity).toInt()
-                val adjustedDeltaY = (deltaY * trackpadSensitivity).toInt()
-                viewModel.sendMouseMovement(adjustedDeltaX, adjustedDeltaY)
+                viewModel.sendMouseMovement(deltaX, deltaY)
             },
             onLeftClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1594,30 +1616,29 @@ fun FullScreenTrackpad(
                 viewModel.sendRightClick()
             },
             onMiddleClick = {
-                // Middle click - reserved for future use
+                perform(GestureSlot.THREE_TAP)
             },
             onScroll = { deltaY ->
                 // Apply scroll speed setting
-                val adjustedDeltaY = (deltaY * scrollSpeed).toInt()
-                viewModel.sendScroll(adjustedDeltaY)
+                viewModel.sendScroll(deltaY)
             },
             onThreeFingerSwipeUp = {
-                viewModel.sendMissionControl()
+                perform(GestureSlot.THREE_UP)
             },
             onThreeFingerSwipeDown = {
-                viewModel.sendShowDesktop()
+                perform(GestureSlot.THREE_DOWN)
             },
             onThreeFingerSwipeLeft = {
-                viewModel.sendSwitchToPreviousDesktop()
+                perform(GestureSlot.THREE_LEFT)
             },
             onThreeFingerSwipeRight = {
-                viewModel.sendSwitchToNextDesktop()
+                perform(GestureSlot.THREE_RIGHT)
             },
             onFourFingerSwipeLeft = {
-                // Reserved for future use
+                perform(GestureSlot.FOUR_LEFT)
             },
             onFourFingerSwipeRight = {
-                // Reserved for future use
+                perform(GestureSlot.FOUR_RIGHT)
             },
             onPinchZoom = { scale ->
                 if (tabletMode.pinchZoom) viewModel.sendBrowserZoom(scale > 1f)
@@ -1640,14 +1661,48 @@ fun FullScreenTrackpad(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             },
             twoFingerNavigationEnabled = tabletMode.twoFingerNavigation,
-            touchDensity = touchDensity
-        )
+            touchDensity = touchDensity,
+            options = gestureConfig.options.copy(pinchEnabled = gestureConfig.options.pinchEnabled && tabletMode.pinchZoom),
+            onHorizontalScroll = viewModel::sendHorizontalScroll,
+            onGesture = perform,
+            onStopScrolling = viewModel::stopScrolling,
+        ).apply {
+            setMovementSensitivity(EnhancedGestureDetector.DEFAULT_MOVEMENT_SENSITIVITY * trackpadSensitivity)
+            setScrollSensitivity(scrollSpeed)
+        }
     }
 
     // Ensure any pending callbacks are cleaned up when composable leaves the composition
     DisposableEffect(gestureDetector) {
+        (context as? FullScreenTrackpadActivity)?.resetTouchGestures = { gestureDetector.reset() }
         onDispose {
+            (context as? FullScreenTrackpadActivity)?.resetTouchGestures = null
             gestureDetector.reset()
+            viewModel.cancelGestureOutput()
+        }
+    }
+
+    val gestureLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(gestureDetector, gestureLifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                gestureDetector.reset()
+                viewModel.cancelGestureOutput()
+                viewModel.resetPageZoomToggle()
+            }
+        }
+        gestureLifecycle.addObserver(observer)
+        onDispose { gestureLifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(tabletControlsVisible, tabletModeActive) {
+        gestureDetector.reset()
+        viewModel.cancelGestureOutput()
+    }
+    val gestureConnection by viewModel.connectionState.collectAsState()
+    LaunchedEffect(gestureConnection) {
+        if (gestureConnection !is BluetoothHidService.ConnectionState.Connected) {
+            gestureDetector.reset()
+            viewModel.cancelGestureOutput()
         }
     }
 
@@ -1755,6 +1810,7 @@ fun FullScreenTrackpad(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .onGloballyPositioned { gestureDetector.setSurfaceWidth(it.size.width.toFloat()) }
                 .pointerInteropFilter { event ->
                     // Set userHasTouched to true on first touch
                     if (!userHasTouched && event.action == android.view.MotionEvent.ACTION_DOWN) {

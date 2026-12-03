@@ -16,8 +16,14 @@ root = here.parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--gradle-home', default=os.environ.get('GRADLE_HOME'))
 args = parser.parse_args()
+if not args.gradle_home and not shutil.which('kotlinc'):
+    # Actions has already run the checked-in wrapper before this step.
+    wrapper = Path(os.environ.get('GRADLE_USER_HOME', Path.home()/'.gradle'))/'wrapper/dists'
+    homes = sorted(p for p in wrapper.glob('gradle-*/*/gradle-*') if (p/'lib').is_dir())
+    if homes:
+        args.gradle_home = str(homes[-1])
 source = root / 'app/src/main/java/com/dps/droidpadmacos'
-sources = [source/'touchpad/EnhancedGestureDetector.kt', source/'touchpad/TabletMode.kt',
+sources = [source/'touchpad/EnhancedGestureDetector.kt', source/'touchpad/GestureConfig.kt', source/'touchpad/TabletMode.kt',
            source/'bluetooth/IdleMouseReporter.kt', *here.glob('*.kt')]
 java_home = os.environ.get('JAVA_HOME')
 java = str(Path(java_home)/'bin/java') if java_home else shutil.which('java')

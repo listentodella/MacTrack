@@ -1,5 +1,9 @@
 package android.os
 
+object SystemClock {
+    fun uptimeMillis() = Handler.now
+}
+
 class Looper {
     companion object {
         fun getMainLooper() = Looper()
@@ -17,19 +21,20 @@ class Handler(looper: Looper) {
     }
 
     companion object {
-        private var now = 0L
+        var now = 0L
+            private set
         private val pending = linkedMapOf<Runnable, Long>()
 
         fun advance(ms: Long) {
-            now += ms
-            pending
-                .filterValues { it <= now }
-                .keys
-                .toList()
-                .forEach {
-                    pending.remove(it)
-                    it.run()
-                }
+            val end = now + ms
+            while (true) {
+                val next = pending.minByOrNull { it.value } ?: break
+                if (next.value > end) break
+                now = next.value
+                pending.remove(next.key)
+                next.key.run()
+            }
+            now = end
         }
 
         fun clear() {

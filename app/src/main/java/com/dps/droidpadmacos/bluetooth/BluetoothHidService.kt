@@ -4,7 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
@@ -25,7 +24,7 @@ class BluetoothHidService private constructor(private val context: Context) {
     private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
 
-    @Volatile private var hidDevice: BluetoothHidDevice? = null
+    @Volatile private var hidDevice: HidTransport? = null
     @Volatile private var connectedDevice: BluetoothDevice? = null
     private val keyboardMutex = Mutex()
     private val mouseReporter = IdleMouseReporter(android.os.SystemClock::uptimeMillis, ::transmitMouseReport)
@@ -48,94 +47,46 @@ class BluetoothHidService private constructor(private val context: Context) {
         data class Error(val message: String) : ConnectionState()
     }
 
-    private val hidDeviceCallback = object : BluetoothHidDevice.Callback() {
-        override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
-            Logger.d(TAG, "onAppStatusChanged: registered=$registered, device=${pluggedDevice?.name}")
+    private val transportEvents = object : HidTransport.Events {
+        override fun onReady() { _isProfileReady.value = true }
+        override fun onUnavailable() {
+            mouseReporter.setConnected(false)
+            connectedDevice = null
+            _isProfileReady.value = false
+            _isRegistered.value = false
+            _connectionState.value = ConnectionState.Disconnected
+        }
+        override fun onAppStatusChanged(registered: Boolean) {
             _isRegistered.value = registered
-
             if (registered) {
-                _connectionState.value = ConnectionState.Registered
+                if (_connectionState.value !is ConnectionState.Connected) _connectionState.value = ConnectionState.Registered
             } else {
                 mouseReporter.setConnected(false)
-                _connectionState.value = ConnectionState.Disconnected
                 connectedDevice = null
+                _connectionState.value = ConnectionState.Disconnected
             }
         }
-
         override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
-            Logger.d(TAG, "onConnectionStateChanged: state=$state, device=${device?.name}, address=${device?.address}")
-
             when (state) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     connectedDevice = device
                     mouseReporter.setConnected(device != null)
                     _connectionState.value = ConnectionState.Connected(
-                        device?.name ?: context.getString(R.string.ui_unknown_device),
-                        device?.address ?: ""
+                        device?.name ?: context.getString(R.string.ui_unknown_device), device?.address ?: ""
                     )
                 }
-                BluetoothProfile.STATE_CONNECTING -> {
-                    _connectionState.value = ConnectionState.Connecting
-                }
+                BluetoothProfile.STATE_CONNECTING -> _connectionState.value = ConnectionState.Connecting
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     mouseReporter.setConnected(false)
                     connectedDevice = null
-                    if (_isRegistered.value) {
-                        _connectionState.value = ConnectionState.Registered
-                    } else {
-                        _connectionState.value = ConnectionState.Disconnected
-                    }
+                    _connectionState.value = if (_isRegistered.value) ConnectionState.Registered else ConnectionState.Disconnected
                 }
             }
         }
-
-        override fun onGetReport(device: BluetoothDevice?, type: Byte, id: Byte, bufferSize: Int) {
-            Logger.d(TAG, "onGetReport: type=$type, id=$id, bufferSize=$bufferSize")
-        }
-
-        override fun onSetReport(device: BluetoothDevice?, type: Byte, id: Byte, data: ByteArray?) {
-            Logger.d(TAG, "onSetReport: type=$type, id=$id")
-        }
-
-        override fun onSetProtocol(device: BluetoothDevice?, protocol: Byte) {
-            Logger.d(TAG, "onSetProtocol: protocol=$protocol")
-        }
-
-        override fun onInterruptData(device: BluetoothDevice?, reportId: Byte, data: ByteArray?) {
-            Logger.d(TAG, "onInterruptData: reportId=$reportId")
-        }
-
-        override fun onVirtualCableUnplug(device: BluetoothDevice?) {
-            Logger.d(TAG, "onVirtualCableUnplug: device=${device?.name}")
-            mouseReporter.setConnected(false)
-            connectedDevice = null
-            _connectionState.value = if (_isRegistered.value) {
-                ConnectionState.Registered
-            } else {
-                ConnectionState.Disconnected
-            }
-        }
-    }
-
-    private val profileListener = object : BluetoothProfile.ServiceListener {
-        override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
-            Logger.d(TAG, "HID Device profile connected")
-            if (profile == BluetoothProfile.HID_DEVICE) {
-                hidDevice = proxy as BluetoothHidDevice
-                _isProfileReady.value = true
-            }
-        }
-
-        override fun onServiceDisconnected(profile: Int) {
-            Logger.d(TAG, "HID Device profile disconnected")
-            if (profile == BluetoothProfile.HID_DEVICE) {
-                mouseReporter.setConnected(false)
-                connectedDevice = null
-                hidDevice = null
-                _isProfileReady.value = false
-                _isRegistered.value = false
-                _connectionState.value = ConnectionState.Disconnected
-            }
+        override fun onVirtualCableUnplug() = onConnectionStateChanged(null, BluetoothProfile.STATE_DISCONNECTED)
+        override fun onError(message: String) {
+            Logger.e(TAG, message)
+            _connectionState.value = ConnectionState.Error(message)
         }
     }
 
@@ -177,7 +128,7 @@ class BluetoothHidService private constructor(private val context: Context) {
 
             // Set the Bluetooth device name
             try {
-                bluetoothAdapter.name = HidConstants.DEVICE_NAME
+                bluetoothAdapter.name = if (Build.VERSION.SDK_INT < 28) BleHidProtocol.deviceName(Build.MODEL) else HidConstants.DEVICE_NAME
                 Logger.d(TAG, "Set Bluetooth name to: ${HidConstants.DEVICE_NAME}")
             } catch (e: SecurityException) {
                 Logger.e(TAG, "Security exception while setting Bluetooth name - missing permissions?", e)
@@ -190,9 +141,19 @@ class BluetoothHidService private constructor(private val context: Context) {
 
             // Get HID Device profile with error handling
             try {
-                val result = bluetoothAdapter.getProfileProxy(context, profileListener, BluetoothProfile.HID_DEVICE)
+                if (hidDevice != null) return
+                val transport: HidTransport = if (Build.VERSION.SDK_INT >= 28) {
+                    ClassicHidTransport(context, transportEvents)
+                } else {
+                    BleHidTransport(context, transportEvents)
+                }
+                hidDevice = transport
+                val result = transport.start()
                 if (!result) {
-                    val errorMsg = context.getString(R.string.ui_hid_profile_failed)
+                    val previousError = _connectionState.value as? ConnectionState.Error
+                    transport.close()
+                    hidDevice = null
+                    val errorMsg = previousError?.message ?: context.getString(R.string.ui_hid_profile_failed)
                     Logger.e(TAG, errorMsg)
                     _connectionState.value = ConnectionState.Error(errorMsg)
                 }
@@ -210,6 +171,7 @@ class BluetoothHidService private constructor(private val context: Context) {
     }
 
     fun registerHidDevice(): Boolean {
+        if (_isRegistered.value) return true
         return try {
             if (!hasBluetoothConnectPermission()) {
                 return false
@@ -226,18 +188,7 @@ class BluetoothHidService private constructor(private val context: Context) {
             Logger.d(TAG, "Registering HID device...")
             _connectionState.value = ConnectionState.Registering
 
-            val sdpSettings = HidConstants.getSdpSettings()
-            val qosSettings = HidConstants.getQosSettings()
-
-            Logger.d(TAG, "SDP Settings - Name: ${sdpSettings.name}, Subclass: 0x${sdpSettings.subclass.toString(16)}")
-
-            val result = device.registerApp(
-                sdpSettings,
-                null,
-                qosSettings,
-                { it.run() },
-                hidDeviceCallback
-            )
+            val result = device.registerApp()
 
             Logger.d(TAG, "Registration result: $result")
 
@@ -323,6 +274,9 @@ class BluetoothHidService private constructor(private val context: Context) {
 
     fun mouseReportDiagnostics(): String = mouseReporter.diagnostics()
 
+    fun transportDiagnostics(): String =
+        "HidTransport state=${_connectionState.value} profileReady=${_isProfileReady.value} registered=${_isRegistered.value} ${hidDevice?.diagnostics() ?: "not initialized"}"
+
     private fun transmitMouseReport(buttons: Byte, x: Byte, y: Byte, wheel: Byte): Boolean {
         if (!hasBluetoothConnectPermission()) {
             return false
@@ -382,7 +336,11 @@ class BluetoothHidService private constructor(private val context: Context) {
         )
 
         Logger.d(TAG, "Sending keyboard report - Modifiers: $modifiers, Keys: [$key1, $key2, $key3, $key4, $key5, $key6]")
-        return hid.sendReport(device, HidConstants.REPORT_ID_KEYBOARD.toInt(), report)
+        return try {
+            hid.sendReport(device, HidConstants.REPORT_ID_KEYBOARD.toInt(), report)
+        } catch (_: RuntimeException) {
+            false
+        }
     }
 
     suspend fun sendKeyPress(modifiers: Byte, keyCode: Byte): Boolean = keyboardMutex.withLock {
@@ -402,6 +360,24 @@ class BluetoothHidService private constructor(private val context: Context) {
             Logger.d(TAG, "Key release result: $releaseResult")
         }
         pressResult && releaseResult
+    }
+
+    /** Shift + wheel is understood by macOS apps as horizontal scroll, with no re-pairing. */
+    suspend fun sendScrollReport(horizontal: Int, vertical: Int, buttons: Byte): Boolean = keyboardMutex.withLock {
+        var success = true
+        if (vertical != 0) success = sendMouseReport(buttons, 0, 0, vertical.coerceIn(-127, 127).toByte())
+        if (horizontal != 0) {
+            try {
+                if (sendKeyboardReport(HidConstants.MOD_LEFT_SHIFT)) {
+                    kotlinx.coroutines.delay(8)
+                    success = sendMouseReport(buttons, 0, 0, horizontal.coerceIn(-127, 127).toByte()) && success
+                    kotlinx.coroutines.delay(8)
+                } else success = false
+            } finally {
+                success = sendKeyboardReport(HidConstants.MOD_NONE) && success
+            }
+        }
+        success
     }
 
     fun sendConsumerReport(controlBits: Byte): Boolean {
@@ -633,7 +609,8 @@ class BluetoothHidService private constructor(private val context: Context) {
         }
 
         unregisterHidDevice()
-        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, hidDevice)
+        hidDevice?.close()
+        hidDevice = null
     }
 
     companion object {

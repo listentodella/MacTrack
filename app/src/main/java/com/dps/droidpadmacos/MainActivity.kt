@@ -15,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
@@ -46,6 +47,7 @@ import com.dps.droidpadmacos.viewmodel.TrackpadViewModel
 class MainActivity : ComponentActivity() {
 
     private val viewModel: TrackpadViewModel by viewModels()
+    private var openedTrackpadFor: String? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -134,6 +136,13 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        if (Build.VERSION.SDK_INT < 28) {
+            // BLE advertising replaces classic discoverability on Android 8.
+            viewModel.registerDevice()
+            startActivity(Intent(this, DiscoverableActivity::class.java))
+            return
+        }
+
         // Log current scan mode
         val scanMode = bluetoothAdapter.scanMode
         android.util.Log.d("MainActivity", "Current scan mode: $scanMode (${getScanModeName(scanMode)})")
@@ -166,6 +175,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openedTrackpadFor = savedInstanceState?.getString("opened_trackpad_for")
         enableEdgeToEdge()
 
         requestBluetoothPermissions()
@@ -182,13 +192,14 @@ class MainActivity : ComponentActivity() {
                     )
 
                     playConnectionBeep()
-                    // Navigate to full-screen trackpad
-                    val intent = Intent(this@MainActivity, FullScreenTrackpadActivity::class.java)
-                    startActivity(intent)
-                } else if (state is BluetoothHidService.ConnectionState.Disconnected ||
-                    state is BluetoothHidService.ConnectionState.Error
-                ) {
-                    ConnectionForegroundService.stop(this@MainActivity)
+                    openTrackpadIfReady()
+                } else {
+                    openedTrackpadFor = null
+                    if (state is BluetoothHidService.ConnectionState.Disconnected ||
+                        state is BluetoothHidService.ConnectionState.Error
+                    ) {
+                        ConnectionForegroundService.stop(this@MainActivity)
+                    }
                 }
             }
         }
@@ -203,6 +214,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) openTrackpadIfReady()
+    }
+
+    private fun openTrackpadIfReady() {
+        if (isFinishing || !hasWindowFocus() || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        val connected = viewModel.connectionState.value as? BluetoothHidService.ConnectionState.Connected ?: return
+        if (openedTrackpadFor == connected.deviceAddress) return
+        openedTrackpadFor = connected.deviceAddress
+        startActivity(Intent(this, FullScreenTrackpadActivity::class.java))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("opened_trackpad_for", openedTrackpadFor)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun playConnectionBeep() {
         try {
             val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
@@ -213,6 +242,11 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.e("MainActivity", "Failed to play beep", e)
         }
+    }
+
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        super.dump(prefix, fd, writer, args)
+        writer.println(prefix + BluetoothHidService.getInstance(this).transportDiagnostics())
     }
 
     override fun onDestroy() {
@@ -333,7 +367,7 @@ fun TrackpadScreen(
                         is BluetoothHidService.ConnectionState.Registered -> {
                             StatusHintCard(
                                 title = stringResource(R.string.ui_ready_to_pair),
-                                message = stringResource(R.string.ui_pair_mac_hint),
+                                message = if (Build.VERSION.SDK_INT < 28) stringResource(R.string.ui_ble_pair_mac_hint, com.dps.droidpadmacos.bluetooth.BleHidProtocol.deviceName(Build.MODEL)) else stringResource(R.string.ui_pair_mac_hint),
                                 actionLabel = stringResource(R.string.ui_open_bluetooth),
                                 onAction = {
                                     val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)

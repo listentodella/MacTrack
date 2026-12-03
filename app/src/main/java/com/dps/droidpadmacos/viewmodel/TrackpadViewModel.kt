@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
+import com.dps.droidpadmacos.touchpad.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class TrackpadViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -40,6 +43,14 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     private val currentButtons = AtomicInteger(HidConstants.BUTTON_NONE.toInt())
     private val browserGestureRequests = IntArray(4)
     private val browserGestureSent = IntArray(4)
+    private val gestureRequests = mutableMapOf<String, Int>()
+    private val gestureSent = mutableMapOf<String, Int>()
+    private var scrollJob: Job? = null
+    private var pendingScrollX = 0
+    private var pendingScrollY = 0
+    private var pageZoomed = false
+    private var gestureJobs = mutableSetOf<Job>()
+    private val gestureActionMutex = Mutex()
     private var idleProtectionRequested = false
     private var idleProtectionJob: Job? = null
 
@@ -108,7 +119,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun connectToDevice(device: BluetoothDevice) {
-        android.util.Log.d("TrackpadViewModel", "connectToDevice() called for: ${device.name} (${device.address})")
+        android.util.Log.d("TrackpadViewModel", "connectToDevice() called for: ${device.address} (${device.address})")
         viewModelScope.launch {
             android.util.Log.d("TrackpadViewModel", "Calling bluetoothService.connect()...")
             bluetoothService.connect(device)
@@ -207,16 +218,82 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun sendScroll(deltaY: Int) {
-        if (deltaY != 0) {
-            val scrollAmount = deltaY.coerceIn(-127, 127).toByte()
-            bluetoothService.sendMouseReport(
-                HidConstants.BUTTON_NONE,
-                0,
-                0,
-                scrollAmount
-            )
+        queueScroll(0, deltaY)
+    }
+
+    fun sendHorizontalScroll(deltaX: Int) { queueScroll(deltaX, 0) }
+
+    private fun queueScroll(x: Int, y: Int) {
+        pendingScrollX = (pendingScrollX + x).coerceIn(-127, 127)
+        pendingScrollY = (pendingScrollY + y).coerceIn(-127, 127)
+        if (scrollJob?.isActive == true) return
+        scrollJob = viewModelScope.launch {
+            while (pendingScrollX != 0 || pendingScrollY != 0) {
+                val dx = pendingScrollX
+                val dy = pendingScrollY
+                pendingScrollX = 0
+                pendingScrollY = 0
+                val label = if (dx != 0) "horizontalScroll" else "verticalScroll"
+                gestureRequests[label] = (gestureRequests[label] ?: 0) + 1
+                if (bluetoothService.sendScrollReport(dx, dy, currentButtons.get().toByte()))
+                    gestureSent[label] = (gestureSent[label] ?: 0) + 1
+                delay(16)
+            }
         }
     }
+
+    fun stopScrolling() {
+        pendingScrollX = 0
+        pendingScrollY = 0
+        scrollJob?.cancel()
+        scrollJob = null
+    }
+
+    fun cancelGestureOutput() {
+        stopScrolling()
+        gestureJobs.toList().forEach { it.cancel() }
+        gestureJobs.clear()
+        sendMouseButtonRelease()
+    }
+
+    fun performGesture(slot: GestureSlot, binding: GestureBinding) {
+        val normalized = binding.normalized()
+        if (normalized.action == GestureAction.NONE) return
+        // Bounded queue: a fast gesture cannot leave seconds of shortcuts queued behind it.
+        if (gestureJobs.count { it.isActive } >= 4) return
+        val label = slot.name
+        gestureRequests[label] = (gestureRequests[label] ?: 0) + 1
+        val job = viewModelScope.launch {
+            val success = gestureActionMutex.withLock { when (normalized.action) {
+                GestureAction.MIDDLE_CLICK -> {
+                    sendMouseButtonPress(HidConstants.BUTTON_MIDDLE)
+                    try { delay(35) } finally { sendMouseButtonRelease() }
+                    true
+                }
+                GestureAction.PAGE_ZOOM_TOGGLE -> {
+                    var sent = bluetoothService.sendKeyPress(HidConstants.MOD_LEFT_GUI, HidConstants.KEY_0)
+                    if (!pageZoomed && sent) repeat(2) {
+                        sent = bluetoothService.sendKeyPress(HidConstants.MOD_LEFT_GUI, HidConstants.KEY_EQUAL) && sent
+                    }
+                    if (sent) pageZoomed = !pageZoomed
+                    sent
+                }
+                else -> {
+                    val chord = normalized.shortcut ?: MacGestureShortcuts.chord(normalized.action)
+                    chord != null && bluetoothService.sendKeyPress(chord.modifiers.toByte(), chord.key.toByte())
+                }
+            } }
+            if (success) gestureSent[label] = (gestureSent[label] ?: 0) + 1
+        }
+        gestureJobs.removeAll { !it.isActive }
+        gestureJobs.add(job)
+    }
+
+    fun gestureDiagnostics(): String = "GestureOutput " + gestureRequests.map { (key, count) ->
+        "$key=${gestureSent[key] ?: 0}/$count"
+    }.joinToString(" ") + " (HID sent/requested)"
+
+    fun resetPageZoomToggle() { pageZoomed = false }
 
     fun sendMissionControl() {
         viewModelScope.launch {
@@ -267,12 +344,15 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     )
 
     private fun sendBrowserGesture(index: Int, keyCode: Byte) {
+        if (gestureJobs.count { it.isActive } >= 4) return
         browserGestureRequests[index]++
-        viewModelScope.launch {
-            if (bluetoothService.sendKeyPress(HidConstants.MOD_LEFT_GUI, keyCode)) {
+        val job = viewModelScope.launch {
+            if (gestureActionMutex.withLock { bluetoothService.sendKeyPress(HidConstants.MOD_LEFT_GUI, keyCode) }) {
                 browserGestureSent[index]++
             }
         }
+        gestureJobs.removeAll { !it.isActive }
+        gestureJobs.add(job)
     }
 
     fun browserGestureDiagnostics(): String = "BrowserGestures " +
@@ -418,7 +498,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
                 kotlinx.coroutines.delay(1500)
                 val device = bluetoothAdapter?.getRemoteDevice(address)
                 if (device != null) {
-                    android.util.Log.d("TrackpadViewModel", "After registration, connecting to: ${device.name} (${device.address})")
+                    android.util.Log.d("TrackpadViewModel", "After registration, connecting to: ${device.address} (${device.address})")
                     connectToDevice(device)
                 } else {
                     android.util.Log.e("TrackpadViewModel", "Device not found after registration: $address")
@@ -429,7 +509,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
 
         val device = bluetoothAdapter?.getRemoteDevice(address)
         return if (device != null) {
-            android.util.Log.d("TrackpadViewModel", "Device found: ${device.name} (${device.address})")
+            android.util.Log.d("TrackpadViewModel", "Device found: ${device.address} (${device.address})")
             android.util.Log.d("TrackpadViewModel", "Calling connectToDevice()...")
             connectToDevice(device)
             true

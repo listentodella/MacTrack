@@ -1,9 +1,12 @@
 import android.os.Handler
 import android.view.MotionEvent
 import com.dps.droidpadmacos.touchpad.EnhancedGestureDetector
+import com.dps.droidpadmacos.touchpad.GestureOptions
+import com.dps.droidpadmacos.touchpad.GestureSlot
 import kotlin.math.abs
 
-private class Probe(navigationEnabled: Boolean = true, density: Float = 1f) {
+private class Probe(navigationEnabled: Boolean = true, density: Float = 1f,
+    options: GestureOptions = GestureOptions(inertia = false, doubleTap = false)) {
     val movement = mutableListOf<Pair<Int, Int>>()
     val actions = mutableListOf<String>()
     val zoomScales = mutableListOf<Float>()
@@ -30,6 +33,9 @@ private class Probe(navigationEnabled: Boolean = true, density: Float = 1f) {
             onTwoFingerSwipeLeft = { actions += "forward" },
             twoFingerNavigationEnabled = navigationEnabled,
             touchDensity = density,
+            options = options,
+            onHorizontalScroll = { actions += "horizontal:$it" },
+            onGesture = { actions += it.name },
         )
 
     fun event(action: Int, vararg points: Pair<Float, Float>) {
@@ -59,50 +65,162 @@ fun main() {
         name: String,
         navigationEnabled: Boolean = true,
         density: Float = 1f,
+        options: GestureOptions = GestureOptions(inertia = false, doubleTap = false),
         body: (Probe) -> Unit,
     ) {
         Handler.clear()
-        val p = Probe(navigationEnabled, density)
+        val p = Probe(navigationEnabled, density, options)
         body(p)
         p.detector.reset()
         println("PASS $name")
         checks++
     }
-    checkCase("pointer starts before the old 15-pixel threshold") { p ->
+    checkCase("a fast first sample keeps its full movement") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(8)
         p.move(7f)
-        check(p.xTotal() in 17..18) { "No pointer response at 7 pixels: ${p.movement}" }
+        check(p.movement == listOf(18 to 0))
+        Handler.advance(2)
         p.move(8f)
-        check(p.xTotal() == 20) { "Initial movement was lost: ${p.movement}" }
+        check(p.xTotal() == 20)
         p.event(MotionEvent.ACTION_UP, 8f to 0f)
-        check("left" !in p.actions)
+        check(p.actions.isEmpty())
     }
-    checkCase("slow unbuffered movement retains fractional pixels") { p ->
+    checkCase("one-pixel steps start on the second sample without a catch-up packet", density = 3f) { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
-        p.move(8f)
-        val before = p.xTotal()
-        for (i in 1..100) p.move(8f + i * 0.08f)
-        check(abs(p.xTotal() - before - 20) <= 1) { "Small deltas lost: ${p.xTotal() - before}" }
+        for (step in 1..8) {
+            Handler.advance(20)
+            p.move(step.toFloat())
+            check(p.movement == List(step - 1) { 1 to 0 }) { "Step $step: ${p.movement}" }
+        }
+        p.event(MotionEvent.ACTION_UP, 8f to 0f)
+        check(p.actions.isEmpty())
     }
-    checkCase("negative and reversing motion conserve distance") { p ->
+    checkCase("reverse and diagonal micro-motion stays precise below tap slop") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
-        p.move(-8f)
-        for (i in 1..100) p.move(-8f + i * 0.08f)
-        check(abs(p.xTotal()) <= 1) { "Reversal drift: ${p.xTotal()}" }
+        for (step in listOf(-1, -2, -1, 0, 1, 2, 1)) {
+            Handler.advance(16)
+            p.move(step.toFloat(), -step.toFloat())
+        }
+        val expected = listOf(-1, 1, 1, 1, 1, -1).map { it to -it }
+        check(p.movement == expected) { p.movement }
+        p.event(MotionEvent.ACTION_UP, 1f to -1f)
+        check(p.actions.isEmpty())
+    }
+    checkCase("slow fractional steps and reversals honor pointer sensitivity") { p ->
+        p.detector.setMovementSensitivity(1.25f)
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(10)
+        p.move(.08f)
+        for (step in 1..100) {
+            Handler.advance(10)
+            p.move(.08f + step * .08f)
+        }
+        check(p.xTotal() == 4 && p.movement.all { it == (1 to 0) }) { p.movement }
+        for (step in 99 downTo 0) {
+            Handler.advance(10)
+            p.move(.08f + step * .08f)
+        }
+        p.event(MotionEvent.ACTION_UP, .08f to 0f)
+        check(p.xTotal() == 0 && p.actions.isEmpty())
     }
     checkCase("tap jitter remains a click") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
         p.move(3f, 2f)
+        p.move(3f, 2f)
+        p.move(1f, 1f)
         p.event(MotionEvent.ACTION_UP, 3f to 2f)
+        check(p.actions == listOf("left") && p.movement.isEmpty())
+    }
+    checkCase("stationary press and release still clicks once") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 40f)
+        Handler.advance(80)
+        p.event(MotionEvent.ACTION_UP, 100f to 40f)
+        check(p.actions == listOf("left") && p.movement.isEmpty())
+    }
+    checkCase("a tiny move and a second step on lift give one click at the target") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(20)
+        p.move(0f, -1f)
+        Handler.advance(20)
+        p.event(MotionEvent.ACTION_UP, 0f to -2f)
+        check(p.actions == listOf("left") && p.movement.isEmpty())
+    }
+    checkCase("brief drift near the end of a recorded Honor 8 contact still clicks", density = 3f) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(80)
+        p.move(1f)
+        for (position in listOf(2f, 3f, 6f)) {
+            Handler.advance(10)
+            p.move(position)
+        }
+        val beforeLift = p.movement.toList()
+        Handler.advance(9)
+        p.event(MotionEvent.ACTION_UP, 8f to 0f)
+        check(p.actions == listOf("left") && p.movement == beforeLift)
+    }
+    checkCase("lift-only wobble is tolerated in physical units", density = 3f) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(90)
+        p.event(MotionEvent.ACTION_UP, 9f to 0f)
+        check(p.actions == listOf("left") && p.movement.isEmpty())
+    }
+    checkCase("short slides beyond tap slop deliver their final movement", density = 3f) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(20)
+        p.move(4f)
+        Handler.advance(20)
+        p.event(MotionEvent.ACTION_UP, 24f to 0f)
+        check(p.actions.isEmpty() && p.xTotal() > 0)
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        p.move(24f)
+        p.event(MotionEvent.ACTION_UP, 0f to 0f)
+        check(p.actions.isEmpty() && p.movement.last().first < 0)
+    }
+    checkCase("stationary releases click once each until hold-to-drag takes over") { p ->
+        for (duration in listOf(200L, 220L, 249L)) {
+            p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+            Handler.advance(duration)
+            p.event(MotionEvent.ACTION_UP, 0f to 0f)
+            Handler.advance(20)
+        }
+        check(p.actions == List(3) { "left" } && p.movement.isEmpty())
+    }
+    checkCase("a hold with slight drift presses and releases only once") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(20)
+        p.move(1f)
+        Handler.advance(180)
+        p.move(2f)
+        Handler.advance(50)
+        check(p.actions == listOf("drag-start"))
+        p.event(MotionEvent.ACTION_UP, 2f to 0f)
+        check(p.actions == listOf("drag-start", "drag-end"))
+    }
+    checkCase("turning off tap-to-click suppresses a finger lift after slight drift", options = GestureOptions(tapEnabled = false)) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(20)
+        p.move(1f)
+        Handler.advance(20)
+        p.event(MotionEvent.ACTION_UP, 2f to 0f)
+        check(p.actions.isEmpty() && p.movement == listOf(1 to 0))
+    }
+    checkCase("cancel discards unconfirmed motion before the next tap or hold") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        p.move(1f)
+        p.event(MotionEvent.ACTION_CANCEL, 2f to 0f)
+        Handler.advance(300)
+        p.event(MotionEvent.ACTION_DOWN, 100f to 20f)
+        p.event(MotionEvent.ACTION_UP, 100f to 20f)
         check(p.actions == listOf("left") && p.movement.isEmpty())
     }
     checkCase("hold-to-drag still presses and releases") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
         Handler.advance(250)
-        p.move(1f)
-        p.event(MotionEvent.ACTION_UP, 1f to 0f)
+        p.move(-1f)
+        p.event(MotionEvent.ACTION_UP, -1f to 0f)
         check(p.actions == listOf("drag-start", "drag-end"))
-        check(p.movement.isNotEmpty())
+        check(p.movement == listOf(-1 to 0))
     }
     checkCase("two-finger tap and scroll still work") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
@@ -322,6 +440,190 @@ fun main() {
         p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 0f to 200f)
         for (i in 1..20) p.event(MotionEvent.ACTION_MOVE, 0f to -i * 5f, 0f to 200f + i * 5f)
         check(p.zoomScales.size == 3 && p.actions.all { it == "pinch" })
+    }
+    checkCase("four-finger up and down have distinct actions") { p ->
+        for ((dy, action) in listOf(-150f to "FOUR_UP", 150f to "FOUR_DOWN")) {
+            p.detector.reset(); p.actions.clear()
+            p.event(MotionEvent.ACTION_DOWN, 100f to 200f)
+            p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f, 250f to 200f)
+            p.event(MotionEvent.ACTION_MOVE, 100f to 200f + dy, 150f to 200f + dy, 200f to 200f + dy, 250f to 200f + dy)
+            check(p.actions == listOf(action)) { p.actions }
+        }
+    }
+    checkCase("four-finger spread triggers once without a swipe") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 150f to 150f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 150f to 150f, 250f to 150f, 150f to 250f, 250f to 250f)
+        p.event(MotionEvent.ACTION_MOVE, 100f to 100f, 300f to 100f, 100f to 300f, 300f to 300f)
+        p.event(MotionEvent.ACTION_MOVE, 80f to 80f, 320f to 80f, 80f to 320f, 320f to 320f)
+        check(p.actions == listOf("FOUR_SPREAD")) { p.actions }
+    }
+    checkCase("four-finger pinch supports the app launcher binding") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 100f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 100f, 300f to 100f, 100f to 300f, 300f to 300f)
+        p.event(MotionEvent.ACTION_MOVE, 150f to 150f, 250f to 150f, 150f to 250f, 250f to 250f)
+        check(p.actions == listOf("FOUR_PINCH")) { p.actions }
+    }
+    checkCase("a stationary fourth contact blocks a four-finger pinch") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 100f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 100f, 300f to 100f, 100f to 300f, 300f to 300f)
+        p.event(MotionEvent.ACTION_MOVE, 140f to 140f, 260f to 140f, 140f to 260f, 300f to 300f)
+        check(p.actions.isEmpty()) { p.actions }
+    }
+    checkCase("disabled three and four finger gestures emit nothing", options = GestureOptions(
+        threeFingerEnabled = false, fourFingerEnabled = false, inertia = false, doubleTap = false)) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_MOVE, 100f to 0f, 150f to 0f, 200f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 0f, 150f to 0f, 200f to 0f, 250f to 0f)
+        p.event(MotionEvent.ACTION_MOVE, 100f to 200f, 150f to 200f, 200f to 200f, 250f to 200f)
+        check(p.actions.isEmpty())
+    }
+    checkCase("three-finger drag releases on the first lift without fallback", options = GestureOptions(threeFingerDrag = true)) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 100f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 100f, 150f to 100f, 200f to 100f)
+        p.event(MotionEvent.ACTION_MOVE, 200f to 100f, 250f to 100f, 300f to 100f)
+        check(p.actions == listOf("drag-start") && p.movement.isNotEmpty())
+        p.event(MotionEvent.ACTION_POINTER_UP, 200f to 100f, 250f to 100f, 300f to 100f)
+        p.event(MotionEvent.ACTION_MOVE, 250f to 300f, 300f to 300f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 250f to 300f, 300f to 300f)
+        p.event(MotionEvent.ACTION_UP, 300f to 300f)
+        check(p.actions == listOf("drag-start", "drag-end")) { p.actions }
+    }
+    checkCase("three-finger drag cancel releases exactly once", options = GestureOptions(threeFingerDrag = true)) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 50f to 0f, 100f to 0f)
+        p.event(MotionEvent.ACTION_MOVE, 10f to 0f, 60f to 0f, 110f to 0f)
+        p.detector.reset(); p.detector.reset()
+        check(p.actions == listOf("drag-start", "drag-end"))
+    }
+    checkCase("three-finger tap remains distinct from a short drag", options = GestureOptions(threeFingerDrag = true)) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 50f to 0f, 100f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 0f to 0f, 50f to 0f, 100f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 50f to 0f, 100f to 0f)
+        p.event(MotionEvent.ACTION_UP, 100f to 0f)
+        check(p.actions == listOf("middle"))
+    }
+    checkCase("adding a fourth finger after a swipe cannot fire another action") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 200f, 50f to 200f, 100f to 200f)
+        p.event(MotionEvent.ACTION_MOVE, 0f to 0f, 50f to 0f, 100f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 50f to 0f, 100f to 0f, 150f to 0f)
+        p.event(MotionEvent.ACTION_MOVE, 200f to 0f, 250f to 0f, 300f to 0f, 350f to 0f)
+        check(p.actions == listOf("three-up"))
+    }
+    checkCase("horizontal scrolling never sends history", options = GestureOptions(horizontalScrolling = true, inertia = false)) { p ->
+        p.startPair()
+        p.pairMove(25f)
+        p.pairMove(45f)
+        p.endPair(45f)
+        check(p.actions == listOf("horizontal:-2", "horizontal:-2")) { p.actions }
+    }
+    checkCase("slow scroll retains sub-tick movements") { p ->
+        p.startPair(); p.pairMove(0f, 10f)
+        val before = p.actions.size
+        for (i in 1..100) p.pairMove(0f, 10f + i * .1f)
+        check(p.actions.size > before)
+        check(p.actions.filter { it.startsWith("scroll:") }.sumOf { it.substringAfter(':').toInt() } == -2) { p.actions }
+    }
+    checkCase("scroll direction preference reverses output", options = GestureOptions(naturalScroll = false, inertia = false)) { p ->
+        p.startPair(); p.pairMove(0f, 40f)
+        check(p.actions == listOf("scroll:4")) { p.actions }
+    }
+    checkCase("inertia decays and has a hard duration bound", options = GestureOptions(inertia = true, doubleTap = false)) { p ->
+        p.startPair()
+        repeat(6) { Handler.advance(16); p.pairMove(0f, (it + 1) * 20f) }
+        p.endPair(0f, 120f)
+        val before = p.actions.size
+        Handler.advance(1200)
+        check(p.actions.size > before) { p.actions }
+        val after = p.actions.size
+        Handler.advance(2000)
+        check(p.actions.size == after)
+    }
+    checkCase("new contact stops inertia immediately", options = GestureOptions(inertia = true, doubleTap = false)) { p ->
+        p.startPair(); Handler.advance(16); p.pairMove(0f, 80f); p.endPair(0f, 80f)
+        Handler.advance(32)
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        p.move(10f)
+        val before = p.actions.size
+        Handler.advance(1000)
+        check(p.actions.size == before)
+    }
+    checkCase("pause before release suppresses inertia", options = GestureOptions(inertia = true, doubleTap = false)) { p ->
+        p.startPair(); Handler.advance(16); p.pairMove(0f, 80f)
+        Handler.advance(120); p.endPair(0f, 80f)
+        val before = p.actions.size
+        Handler.advance(1500)
+        check(p.actions.size == before)
+    }
+    checkCase("cancel stops inertia and delayed right-click", options = GestureOptions()) { p ->
+        p.startPair(); Handler.advance(16); p.pairMove(0f, 80f); p.endPair(0f, 80f)
+        p.detector.reset()
+        val before = p.actions.size
+        Handler.advance(2000)
+        check(p.actions.size == before)
+        p.startPair(); p.endPair(0f); p.detector.reset(); Handler.advance(500)
+        check(p.actions.size == before)
+    }
+    checkCase("double two-finger tap emits once without right-click", options = GestureOptions()) { p ->
+        p.startPair(); p.endPair(0f)
+        Handler.advance(100)
+        p.startPair(); p.endPair(0f)
+        Handler.advance(500)
+        check(p.actions == listOf("TWO_DOUBLE_TAP")) { p.actions }
+    }
+    checkCase("single two-finger tap emits delayed right-click", options = GestureOptions()) { p ->
+        p.startPair(); p.endPair(0f)
+        check(p.actions.isEmpty())
+        Handler.advance(280)
+        check(p.actions == listOf("right"))
+    }
+    checkCase("moving the second tap does not zoom or click", options = GestureOptions()) { p ->
+        p.startPair(); p.endPair(0f); Handler.advance(100)
+        p.startPair(); p.pairMove(0f, 50f); p.endPair(0f, 50f)
+        Handler.advance(1500)
+        check(p.actions.all { it.startsWith("scroll:") }) { p.actions }
+    }
+    checkCase("optional anchored-finger pinch works", options = GestureOptions(conservativePinch = false)) { p ->
+        p.startPair()
+        p.event(MotionEvent.ACTION_MOVE, 0f to 0f, 160f to 0f)
+        check(p.actions == listOf("pinch")) { p.actions }
+    }
+    checkCase("disabled pinch never sends zoom", options = GestureOptions(pinchEnabled = false)) { p ->
+        p.startPair(); p.event(MotionEvent.ACTION_MOVE, -50f to 0f, 150f to 0f)
+        check("pinch" !in p.actions)
+    }
+    checkCase("rotation locks intent and cannot fall through to right-click", options = GestureOptions(rotation = true)) { p ->
+        p.startPair()
+        p.event(MotionEvent.ACTION_MOVE, 6.7f to -25f, 93.3f to 25f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 6.7f to -25f, 93.3f to 25f)
+        p.event(MotionEvent.ACTION_UP, 93.3f to 25f)
+        Handler.advance(400)
+        check(p.actions == listOf("ROTATE_RIGHT")) { p.actions }
+    }
+    checkCase("right-edge action takes priority and only commits on release", options = GestureOptions(edgeSwipe = true, horizontalScrolling = true)) { p ->
+        p.detector.setSurfaceWidth(500f)
+        p.event(MotionEvent.ACTION_DOWN, 480f to 0f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 480f to 0f, 485f to 100f)
+        p.event(MotionEvent.ACTION_MOVE, 380f to 0f, 385f to 100f)
+        check(p.actions.isEmpty())
+        p.event(MotionEvent.ACTION_POINTER_UP, 380f to 0f, 385f to 100f)
+        p.event(MotionEvent.ACTION_UP, 385f to 100f)
+        check(p.actions == listOf("RIGHT_EDGE")) { p.actions }
+    }
+    checkCase("interior two-finger swipe keeps normal navigation", options = GestureOptions(edgeSwipe = true)) { p ->
+        p.detector.setSurfaceWidth(500f)
+        p.startPair(); p.pairMove(-100f); p.endPair(-100f)
+        check(p.actions == listOf("forward"))
+    }
+    checkCase("swipe threshold scales with screen density", density = 3f) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 0f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 200f, 50f to 200f, 100f to 200f)
+        p.event(MotionEvent.ACTION_MOVE, 0f to 80f, 50f to 80f, 100f to 80f)
+        check(p.actions.isEmpty())
+        p.event(MotionEvent.ACTION_MOVE, 0f to 40f, 50f to 40f, 100f to 40f)
+        check(p.actions == listOf("three-up"))
     }
     println(
         "$checks gesture checks passed (host Android event/timer substitutes; device dispatch checked separately)."

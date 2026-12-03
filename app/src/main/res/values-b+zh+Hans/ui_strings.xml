@@ -38,7 +38,7 @@
     <string name="ui_scroll_speed">滚动速度</string>
     <string name="ui_gestures">手势</string>
     <string name="ui_three_finger">三指手势</string>
-    <string name="ui_three_finger_hint">启用调度中心、显示桌面和桌面空间切换</string>
+    <string name="ui_three_finger_hint">启用调度中心、应用窗口和桌面空间切换</string>
     <string name="ui_four_finger">四指手势</string>
     <string name="ui_four_finger_hint">启用更多多指手势</string>
     <string name="ui_pinch_zoom">捏合缩放</string>

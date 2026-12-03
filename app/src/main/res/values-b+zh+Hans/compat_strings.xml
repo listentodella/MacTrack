@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_ble_pair_mac_hint">首次配对请先打开本机蓝牙设置并停留在该页，然后在 Mac 上连接 %1$s。Android 8 使用低功耗蓝牙，原经典蓝牙配对需要重新建立。</string>
+    <string name="ui_ble_unsupported">此手机不支持低功耗蓝牙外围广播，无法使用 Android 8 兼容模式。</string>
+    <string name="ui_ble_gatt_failed">低功耗蓝牙 HID 准备失败，请检查蓝牙并重新打开应用。</string>
+    <string name="ui_ble_advertise_failed">低功耗蓝牙广播启动失败（代码 %1$d），请关闭再打开蓝牙后重试。</string>
+    <string name="ui_ble_find_device">找到“%1$s”</string>
+    <string name="ui_ble_discoverable_hint">手机停留在系统蓝牙设置页时，请从 Mac 发起连接。若手机只显示通知，下拉并点开“蓝牙配对请求”。核对两端配对码并确认后，返回 DroidPad。</string>
+    <string name="ui_ble_open_settings">打开本机蓝牙设置</string>
+</resources>

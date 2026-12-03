@@ -4,6 +4,7 @@ class MotionEvent(
     val actionMasked: Int,
     private val points: List<Pair<Float, Float>>,
     val actionIndex: Int = 0,
+    val eventTime: Long = android.os.SystemClock.uptimeMillis(),
 ) {
     val pointerCount
         get() = points.size

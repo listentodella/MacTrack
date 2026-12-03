@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_ble_pair_mac_hint">For first pairing, open Bluetooth settings on this phone and leave them open. Then connect to %1$s on your Mac. Android 8 uses Bluetooth LE and requires a new pairing for previous classic Bluetooth connections.</string>
+    <string name="ui_ble_unsupported">This phone does not support Bluetooth LE peripheral advertising, required for Android 8 compatibility mode.</string>
+    <string name="ui_ble_gatt_failed">Unable to prepare Bluetooth LE HID. Check Bluetooth and reopen the app.</string>
+    <string name="ui_ble_advertise_failed">Bluetooth LE advertising could not start (code %1$d). Turn Bluetooth off and on, then try again.</string>
+    <string name="ui_ble_find_device">Find %1$s</string>
+    <string name="ui_ble_discoverable_hint">Keep Bluetooth settings open on the phone while connecting from your Mac. If the phone shows a notification, tap the Bluetooth pairing request. Check that any codes match, confirm on both devices, then return to DroidPad.</string>
+    <string name="ui_ble_open_settings">Open phone Bluetooth settings</string>
+</resources>
