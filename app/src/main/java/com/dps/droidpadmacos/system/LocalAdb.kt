@@ -54,7 +54,7 @@ class LocalAdb(context: Context) : AbsAdbConnectionManager() {
 
     fun startGuard(port: Int) {
         require(port in 1..65535)
-        if (GuardConnection.available(app)) return
+        if (GuardConnection.available(app, minimumProtocol = GestureGuardBridge.VERSION)) return
         if (!connect("127.0.0.1", port)) throw IOException("Local connection unavailable")
         val apk = app.applicationInfo.sourceDir
         // sourceDir comes from PackageManager, never user input. Still quote it as shell code.

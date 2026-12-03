@@ -16,8 +16,10 @@ class GuardConnection(context: Context) : Closeable {
     private val input: DataInputStream
     private val output: DataOutputStream
     val serverUid: Int
-    private val protocol: Int
+    val protocol: Int
     var backlightOff: Boolean = false
+        private set
+    var screenshotSuppressed: Boolean = false
         private set
 
     init {
@@ -37,7 +39,7 @@ class GuardConnection(context: Context) : Closeable {
             if (!MessageDigest.isEqual(reply, GuardAuthentication.proof(endpoint.secret, "server", serverNonce, clientNonce)))
                 throw IOException("Helper authentication failed")
             protocol = input.readInt()
-            if (protocol !in 2..4) throw IOException("Unsupported helper protocol")
+            if (protocol !in 2..5) throw IOException("Unsupported helper protocol")
             serverUid = input.readInt()
             if (serverUid != 2000 && serverUid != 0) throw IOException("Unexpected helper identity")
         } catch (failure: Exception) {
@@ -54,6 +56,7 @@ class GuardConnection(context: Context) : Closeable {
         output.flush()
         val protected = input.readBoolean()
         val reportedDark = protocol >= 3 && input.readBoolean()
+        screenshotSuppressed = protocol >= 5 && input.readBoolean()
         backlightOff = reportedDark && dark && protocol >= 4
         return protected
     }
@@ -61,6 +64,7 @@ class GuardConnection(context: Context) : Closeable {
     override fun close() { socket.close() }
 
     companion object {
-        fun available(context: Context): Boolean = try { GuardConnection(context).use { true } } catch (_: Exception) { false }
+        fun available(context: Context, minimumProtocol: Int = 2): Boolean =
+            try { GuardConnection(context).use { it.protocol >= minimumProtocol } } catch (_: Exception) { false }
     }
 }

@@ -34,6 +34,34 @@ described below. Screen-edge navigation is not fully blocked in basic mode.
 
 ## Implementation
 
+### Vendor screenshot gestures / 厂商三指截屏
+
+Raddy P1 的 Android 16 固件另有系统全局开关
+`global/three_finger_screenshot`，不受通知栏／导航栏 Binder token 控制。
+版本 5 的无线调试辅助服务仅在已识别的 Raddy P1 上临时关闭这个已存在且值为 1
+的开关。触摸板隐藏菜单并保持前台焦点时生效；显示菜单、失去焦点、退出或停止
+续租后恢复原值。原本关闭、缺失或未知值均不改动。其他机型尚未适配此开关。
+
+升级 APK 后，在「系统手势保护」中重新激活旧版辅助服务。已有的本机无线调试
+配对仍可复用；无需删除 Mac 蓝牙配对。版本 5 起辅助服务会在原 APK 被替换后退出。
+
+系统手势保护不是跨机型的全部手势开关：厂商侧边栏、游戏工具和快捷操作需要
+独立验证。电源键仍由系统处理，音量键保留用于显示触摸板菜单。
+
+The screenshot override uses a separate worker and the existing 1.2-second UI lease.
+An expired lease or supervisor pipe EOF restores the setting. The supervisor recovers
+the durable original value if the worker exits unexpectedly; a process-wide file lock
+prevents different helper instances from restoring over an active session. The journal
+is kept under a private shell-owned directory in `/data/local/tmp`. If both processes
+are killed together or power is lost, recovery occurs on the next helper activation;
+there is no boot service, and immediate recovery across power loss is not guaranteed.
+Restoration only changes the value if it still equals the override (0). An external
+write of the same value cannot be distinguished from the temporary override.
+
+This adapter is opt-in through existing system-gesture protection and uses its
+authorized shell identity; it does not grant the APK system-settings permissions.
+Navigation protection may remain available on older helpers without vendor protection.
+
 All ADB pairing/connection sockets target `127.0.0.1`. Discovery rejects services
 whose addresses do not belong to this device. The pairing key is kept in private
 non-backed-up app storage; pairing codes are transient. The APK starts its own
@@ -145,6 +173,20 @@ repository and release downloads. DroidPad permits modifying and relinking these
 components, including reverse engineering to debug those modifications.
 
 ## Validation
+
+Raddy P1 / Android 16, screenshot adapter: release build and lint passed, with
+89 JVM tests (zero failures). The installed signed APK's hash matched the artifact.
+Real device setting reads confirmed 0 while the touchpad menu was hidden, 1 when
+the volume-key menu was shown and on Home, and 0 after returning to the touchpad.
+The app reported vendor suppression active; Mac HID connection remained available.
+The actual adapter run in a separate test supervisor restored the original value
+after supervisor suspension (1.506 s), supervisor SIGKILL (0.322 s), and worker
+SIGKILL (0.201 s). These are single observations, not latency guarantees. Wireless
+debugging was disabled again after helper activation. No phone reboot was performed.
+The user confirmed that physical three-finger downward swipes no longer took a
+phone screenshot and performed the Mac gesture normally. App diagnostics recorded
+five downward gestures accepted by Android HID (5/5); this send count alone is not
+an independent measurement of Mac actions.
 
 Raddy P1 / Android 16 (userdebug): notification-based pairing, manual activation,
 automatic reactivation, and helper UID 2000 were verified. All four screen edges

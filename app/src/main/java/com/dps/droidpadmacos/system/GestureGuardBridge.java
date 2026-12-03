@@ -19,10 +19,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Launched from the installed APK by on-device ADB. Does not require root. */
 public final class GestureGuardBridge {
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
     public static final String PACKAGE = "com.dps.droidpadmacos";
     private static final ConcurrentHashMap<Socket, Long> darkLeases = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Socket, Long> gestureLeases = new ConcurrentHashMap<>();
     private static final RootBacklight backlight = new RootBacklight();
+    private static final VendorScreenshotGuard screenshot = new VendorScreenshotGuard();
 
     private static void serve(Socket socket, int uid, byte[] secret) {
         try (Socket connection = socket) {
@@ -58,11 +60,13 @@ public final class GestureGuardBridge {
                         boolean dark = command == 3 && input.readBoolean();
                         boolean enabled;
                         synchronized (guard) {
-                            if (command == 0) { lease.clear(); guard.close(); darkLeases.remove(socket); }
+                            if (command == 0) { lease.clear(); guard.close(); darkLeases.remove(socket); gestureLeases.remove(socket); }
                             else if (command == 1 || command == 3) {
                                 boolean fresh = lease.renew(timestamp, SystemClock.uptimeMillis());
                                 if (!fresh) lease.clear();
                                 guard.setEnabled(fresh);
+                                if (fresh) gestureLeases.put(socket, timestamp);
+                                else gestureLeases.remove(socket);
                                 if (fresh && dark) darkLeases.put(socket, timestamp);
                                 else darkLeases.remove(socket);
                             } else if (command != 2) return;
@@ -71,6 +75,7 @@ public final class GestureGuardBridge {
                         // Never block the watchdog while waiting for a client to read.
                         output.writeBoolean(enabled);
                         if (command == 3) output.writeBoolean(dark && backlight.isDark());
+                        if (command == 3) output.writeBoolean(enabled && screenshot.suppressed());
                         output.flush();
                     }
                 } finally { watchdog.shutdownNow(); }
@@ -80,6 +85,7 @@ public final class GestureGuardBridge {
             if (!(failure instanceof java.io.IOException)) android.util.Log.e("LocalGuardBridge", "System guard unavailable", failure);
         } finally {
             darkLeases.remove(socket);
+            gestureLeases.remove(socket);
         }
     }
 
@@ -119,19 +125,31 @@ public final class GestureGuardBridge {
                 if (timestamp <= now && now - timestamp <= GuardLease.TIMEOUT_MS) latest = Math.max(latest, timestamp);
             }
             backlight.update(latest);
+            long latestGesture = -1;
+            for (long timestamp : gestureLeases.values()) {
+                if (timestamp <= now && now - timestamp <= GuardLease.TIMEOUT_MS) latestGesture = Math.max(latestGesture, timestamp);
+            }
+            screenshot.update(latestGesture);
         }, 0, 100, TimeUnit.MILLISECONDS);
-        Runtime.getRuntime().addShutdownHook(new Thread(backlight::close));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> { backlight.close(); screenshot.close(); }));
         try (ServerSocket server = new ServerSocket(port, 8, InetAddress.getByName("127.0.0.1"))) {
+            server.setSoTimeout(1000);
+            java.io.File source = new java.io.File(System.getenv("CLASSPATH"));
             System.out.println("DROIDPAD_GUARD_READY");
-            while (true) {
-                Socket socket = server.accept();
-                try { workers.execute(() -> serve(socket, uid, secret)); }
-                catch (java.util.concurrent.RejectedExecutionException busy) { socket.close(); }
+            while (source.isFile()) {
+                try {
+                    Socket socket = server.accept();
+                    try { workers.execute(() -> serve(socket, uid, secret)); }
+                    catch (java.util.concurrent.RejectedExecutionException busy) { socket.close(); }
+                } catch (java.net.SocketTimeoutException idle) {
+                    // APK replacement retires this copy, including its temporary overrides.
+                }
             }
         } finally {
             workers.shutdownNow();
             backlightWatchdog.shutdownNow();
             backlight.close();
+            screenshot.close();
         }
     }
 }

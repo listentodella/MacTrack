@@ -26,6 +26,8 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
     val isProtected = protectedState.asStateFlow()
     private val darkState = MutableStateFlow(false)
     val isBacklightOff = darkState.asStateFlow()
+    private val screenshotState = MutableStateFlow(false)
+    val isScreenshotSuppressed = screenshotState.asStateFlow()
     private var darkRequested = false
     private var worker: Job? = null
 
@@ -37,6 +39,7 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
         worker = null
         protectedState.value = false
         darkState.value = false
+        screenshotState.value = false
         if (!requested) return
         RootGestureGuard.ensureStarted(app)
         worker = scope.launch {
@@ -56,10 +59,12 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                             if (connection == null) connection = GuardConnection(app)
                             val enabled = connection!!.renew(now, dark)
                             darkState.value = connection!!.backlightOff
+                            screenshotState.value = connection!!.screenshotSuppressed
                             return@withContext enabled
                         } catch (_: Exception) {
                             try { connection?.close() } catch (_: Exception) { }
                             connection = null
+                            screenshotState.value = false
                         }
                         try {
                             directory.mkdirs()

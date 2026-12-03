@@ -72,7 +72,7 @@ class GuardSetupActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             while (true) {
                 ready = withContext(Dispatchers.IO) {
-                    GuardConnection.available(this@GuardSetupActivity) ||
+                    GuardConnection.available(this@GuardSetupActivity, minimumProtocol = GestureGuardBridge.VERSION) ||
                         (usesRoot && RootGestureGuard.available(this@GuardSetupActivity))
                 }
                 delay(1500)
