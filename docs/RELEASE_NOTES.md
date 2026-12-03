@@ -51,3 +51,10 @@ All models now prefer turning off an accessible backlight through the privileged
 helper, falling back to minimum brightness when unavailable. Volume keys restore
 the lit menu. Window dimming now uses the smallest
 positive brightness step, avoiding ROMs that ignore an exactly-zero override.
+
+三指滑动增加短暂掉点恢复：同一触点组在 80 毫秒内补回一指后重新计算滑动距离，
+避免某些触摸控制器短暂丢点使整次操作作废。已触发手势不会重复执行，三指拖移
+仍在抬指时立即释放。
+
+Three-finger swipes can resume after a brief single-contact interruption, using a
+fresh origin and the usual distance threshold. Completed swipes never fire twice.

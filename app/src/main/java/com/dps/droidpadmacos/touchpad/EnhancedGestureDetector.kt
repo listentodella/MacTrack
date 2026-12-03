@@ -81,6 +81,8 @@ class EnhancedGestureDetector(
     private var canceledSequence = false
     private var multiMoved = false
     private var threeDrag = false
+    private var threeFingerIds = emptySet<Int>()
+    private var threeFingerLiftTime = -1L
     private var lastPairTapTime = -1000L
     private var lastPairTapX = 0f
     private var lastPairTapY = 0f
@@ -170,6 +172,8 @@ class EnhancedGestureDetector(
         secondPairTap = false
         multiMoved = false
         threeDrag = false
+        threeFingerIds = emptySet()
+        threeFingerLiftTime = -1L
         scrollRemainder = 0f
         scrollVelocity = 0f
         lastX = event.x
@@ -197,6 +201,8 @@ class EnhancedGestureDetector(
     }
 
     private fun handlePointerDown(event: MotionEvent) {
+        // After cancellation/reset, a new ACTION_DOWN must establish a new sequence.
+        if (initialPointerCount == 0) return
         // Cancel drag timer when second finger goes down
         handler.removeCallbacks(dragTimer)
         if (isDragging) {
@@ -204,6 +210,13 @@ class EnhancedGestureDetector(
             isDragging = false
             if (threeDrag) { sequenceEnded = true; canceledSequence = true }
         }
+        // Some touch controllers briefly lose one contact. Resume only the same
+        // uncommitted three-finger group, with a new origin after all three return.
+        val recoveredThree = sequenceEnded && !canceledSequence && !isGesturing &&
+            initialPointerCount == 3 && !options.threeFingerDrag && event.pointerCount == 3 &&
+            threeFingerLiftTime >= 0 && event.eventTime - threeFingerLiftTime in 0L..80L &&
+            (0 until event.pointerCount).map { event.getPointerId(it) }.toSet() == threeFingerIds
+        if (recoveredThree) sequenceEnded = false
         if (isGesturing || sequenceEnded || event.pointerCount > 4) {
             sequenceEnded = true
             canceledSequence = true
@@ -252,7 +265,10 @@ class EnhancedGestureDetector(
                 gestureStartY = calculateAverageY(event)
                 lastX = gestureStartX
                 lastY = gestureStartY
-                multiMoved = false
+                // A recovered group must move again; it must never become a three-finger tap.
+                multiMoved = recoveredThree
+                threeFingerIds = (0 until event.pointerCount).map { event.getPointerId(it) }.toSet()
+                threeFingerLiftTime = -1L
                 touchStartTime = SystemClock.uptimeMillis()
             }
             4 -> {
@@ -629,6 +645,9 @@ class EnhancedGestureDetector(
             }
             MotionEvent.ACTION_POINTER_UP -> {
                 finishTwoFingerGesture(event)
+                threeFingerLiftTime = if (!sequenceEnded && !canceledSequence && !isGesturing &&
+                    initialPointerCount == 3 && event.pointerCount == 3 && !options.threeFingerDrag)
+                    event.eventTime else -1L
                 sequenceEnded = true
                 if (threeDrag && isDragging) { onDragEnd(); isDragging = false }
                 // One finger lifted, but others remain
@@ -678,6 +697,8 @@ class EnhancedGestureDetector(
         canceledSequence = false
         multiMoved = false
         threeDrag = false
+        threeFingerIds = emptySet()
+        threeFingerLiftTime = -1L
         if (isDragging) onDragEnd()
 
         trackingPointer = false

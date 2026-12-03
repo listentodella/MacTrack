@@ -625,6 +625,47 @@ fun main() {
         p.event(MotionEvent.ACTION_MOVE, 0f to 40f, 50f to 40f, 100f to 40f)
         check(p.actions == listOf("three-up"))
     }
+    checkCase("brief three-finger contact loss can recover and restart swipe travel", density = 3f) { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_MOVE, 90f to 200f, 140f to 200f, 190f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 90f to 200f, 140f to 200f, 190f to 200f)
+        Handler.advance(40)
+        // Rejoining at a different centroid must not itself trigger a swipe.
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 400f to 200f, 450f to 200f, 500f to 200f)
+        check(p.actions.isEmpty())
+        p.event(MotionEvent.ACTION_MOVE, 240f to 200f, 290f to 200f, 340f to 200f)
+        p.event(MotionEvent.ACTION_MOVE, 200f to 200f, 250f to 200f, 300f to 200f)
+        check(p.actions == listOf("three-left")) { p.actions }
+    }
+    checkCase("three-finger recovery without new movement never becomes a tap") { p ->
+        p.event(MotionEvent.ACTION_DOWN, 100f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 100f to 200f, 150f to 200f, 200f to 200f)
+        Handler.advance(40)
+        p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 100f to 200f, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_POINTER_UP, 150f to 200f, 200f to 200f)
+        p.event(MotionEvent.ACTION_UP, 200f to 200f)
+        check(p.actions.isEmpty()) { p.actions }
+    }
+    for (scenario in listOf("late return", "two contacts lost", "different IDs", "already committed", "cancelled")) {
+        checkCase("three-finger recovery rejects $scenario", density = 3f) { p ->
+            p.event(MotionEvent.ACTION_DOWN, 100f to 200f)
+            p.event(MotionEvent.ACTION_POINTER_DOWN, 100f to 200f, 150f to 200f, 200f to 200f)
+            if (scenario == "already committed")
+                p.event(MotionEvent.ACTION_MOVE, 300f to 200f, 350f to 200f, 400f to 200f)
+            p.event(MotionEvent.ACTION_POINTER_UP, 100f to 200f, 150f to 200f, 200f to 200f)
+            if (scenario == "two contacts lost") p.event(MotionEvent.ACTION_POINTER_UP, 150f to 200f, 200f to 200f)
+            if (scenario == "cancelled") p.event(MotionEvent.ACTION_CANCEL, 150f to 200f, 200f to 200f)
+            Handler.advance(if (scenario == "late return") 150 else 40)
+            p.detector.handleTouchEvent(MotionEvent(MotionEvent.ACTION_POINTER_DOWN,
+                listOf(100f to 200f, 150f to 200f, 200f to 200f),
+                pointerIds = if (scenario == "different IDs") listOf(0, 1, 3) else listOf(0, 1, 2)))
+            p.event(MotionEvent.ACTION_MOVE, 300f to 200f, 350f to 200f, 400f to 200f)
+            check(p.actions == if (scenario == "already committed") listOf("three-right") else emptyList<String>()) { p.actions }
+        }
+    }
     println(
         "$checks gesture checks passed (host Android event/timer substitutes; device dispatch checked separately)."
     )

@@ -105,3 +105,16 @@ Native continuous pinch/rotation, content-aware Smart Zoom, finger-controlled
 system animations, Apple data-detector events and Force Touch remain outside
 the standard mouse/keyboard transport used here. These limitations are displayed
 in the app rather than represented as working native gestures.
+
+### Brief three-finger contact loss
+
+If one contact disappears and the same three touch IDs return within 80 ms before
+a swipe has fired, the detector starts measuring a new swipe from the restored
+positions. All three must then move through the normal threshold. Missing contacts
+are never synthesized. Late returns, two lost contacts, changed IDs, cancellation,
+three-finger drag and already-triggered gestures do not resume. This helps
+controllers with brief contact interruptions without generating duplicate shortcuts.
+
+三指滑动尚未触发时，如果只丢失一指且同组三指在 80 毫秒内恢复，会从恢复位置重新
+计算滑动；仍须真实三指共同移动达到原有距离。不会把两指补算成三指，也不会重复
+执行已经触发的切换。持续掉点、较长时间离屏或三指拖移不使用此恢复逻辑。

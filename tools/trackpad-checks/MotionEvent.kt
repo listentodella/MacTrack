@@ -5,6 +5,7 @@ class MotionEvent(
     private val points: List<Pair<Float, Float>>,
     val actionIndex: Int = 0,
     val eventTime: Long = android.os.SystemClock.uptimeMillis(),
+    private val pointerIds: List<Int> = points.indices.toList(),
 ) {
     val pointerCount
         get() = points.size
@@ -18,6 +19,7 @@ class MotionEvent(
     fun getX(index: Int) = points[index].first
 
     fun getY(index: Int) = points[index].second
+    fun getPointerId(index: Int) = pointerIds[index]
 
     companion object {
         const val ACTION_DOWN = 0
