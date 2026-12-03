@@ -33,6 +33,7 @@ class GuardSetupActivity : ComponentActivity() {
     override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
         super.dump(prefix, fd, writer, args)
         writer.println("${prefix}LocalGuardSetup phase=${GuardSetupState.phase.value}")
+        writer.println("${prefix}RootGuardSetup phase=${RootGestureGuard.phase.value}")
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +55,8 @@ class GuardSetupActivity : ComponentActivity() {
 
     @Composable private fun SetupScreen() {
         val phase by GuardSetupState.phase.collectAsState()
+        val rootPhase by RootGestureGuard.phase.collectAsState()
+        val usesRoot = Build.VERSION.SDK_INT < 30
         var ready by remember { mutableStateOf(false) }
         val prefs = remember { getSharedPreferences("DroidPadSettings", MODE_PRIVATE) }
         var enabled by remember { mutableStateOf(prefs.getBoolean("guard_enabled", true)) }
@@ -68,7 +71,10 @@ class GuardSetupActivity : ComponentActivity() {
         }
         LaunchedEffect(Unit) {
             while (true) {
-                ready = withContext(Dispatchers.IO) { GuardConnection.available(this@GuardSetupActivity) }
+                ready = withContext(Dispatchers.IO) {
+                    GuardConnection.available(this@GuardSetupActivity) ||
+                        (usesRoot && RootGestureGuard.available(this@GuardSetupActivity))
+                }
                 delay(1500)
             }
         }
@@ -81,16 +87,25 @@ class GuardSetupActivity : ComponentActivity() {
                         modifier = Modifier.weight(1f))
                     TextButton(onClick = { finish() }) { Text(stringResource(R.string.ui_done)) }
                 }
-                Text(stringResource(R.string.guard_intro))
+                Text(stringResource(if (usesRoot) R.string.guard_root_intro else R.string.guard_intro))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.guard_enabled), modifier = Modifier.weight(1f))
                     Switch(checked = enabled, onCheckedChange = {
                         enabled = it
                         prefs.edit().putBoolean("guard_enabled", it).apply()
+                        if (it && usesRoot) RootGestureGuard.ensureStarted(this@GuardSetupActivity, retry = true)
                     })
                 }
                 Card(Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (!enabled) R.string.guard_disabled else if (ready) R.string.guard_ready else phase.message()),
+                    val message = when {
+                        !enabled -> R.string.guard_disabled
+                        ready -> R.string.guard_ready
+                        !usesRoot -> phase.message()
+                        rootPhase == RootGuardPhase.STARTING -> R.string.guard_root_starting
+                        rootPhase == RootGuardPhase.FAILED -> R.string.guard_root_failed
+                        else -> R.string.guard_idle
+                    }
+                    Text(stringResource(message),
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
                 }
                 if (Build.VERSION.SDK_INT >= 30) {
@@ -138,7 +153,12 @@ class GuardSetupActivity : ComponentActivity() {
                                 .setAction(PairingService.ACTION_CONNECT).putExtra(PairingService.PORT, connectPort.toInt()))
                         }) { Text(stringResource(R.string.guard_activate)) }
                     }
-                } else Text(stringResource(R.string.guard_older_android))
+                } else {
+                    Text(stringResource(R.string.guard_older_android))
+                    Button(enabled = enabled && rootPhase != RootGuardPhase.STARTING, onClick = {
+                        RootGestureGuard.ensureStarted(this@GuardSetupActivity, retry = true)
+                    }) { Text(stringResource(R.string.guard_root_retry)) }
+                }
                 TextButton(onClick = {
                     try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
                         "https://github.com/listentodella/MacTrack/blob/main/docs/SYSTEM_GESTURES.md"))) }

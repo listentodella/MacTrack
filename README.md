@@ -67,7 +67,9 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
   the menu. Either volume key shows or hides it without changing phone volume.
 - **Built-in system gesture setup**: supported Android 11+ devices can pair
   through wireless debugging inside DroidPad, without root or Shizuku. Protection
-  releases when the menu is shown. See [setup and limits](docs/SYSTEM_GESTURES.md).
+  releases when the menu is shown. Rooted Android 8–10 automatically activate a
+  bundled helper after root authorization, including when reopening after reboot.
+  See [setup and limits](docs/SYSTEM_GESTURES.md).
 - **Configurable gestures**: four-finger directions/pinch/spread, three-finger
   drag, lookup, horizontal/inertial scrolling and double tap. Open **Gesture settings**
   from the volume-key menu. See [defaults, Mac setup and limits](docs/GESTURES.md).

@@ -29,8 +29,8 @@ screen use. Wireless debugging requires Wi-Fi during activation. Firmware may
 restrict shell permissions, so full protection is not guaranteed on every brand.
 
 After activation, wireless debugging may be turned off. Reactivate after a phone
-reboot. Android 10 retains ordinary touch controls; on-device wireless pairing
-requires Android 11+. Screen-edge navigation is not fully blocked in basic mode.
+reboot. On rooted Android 8–10, the separate root helper starts automatically as
+described below. Screen-edge navigation is not fully blocked in basic mode.
 
 ## Implementation
 
@@ -52,22 +52,48 @@ The setup foreground service is visible and expires after five minutes; it stops
 after activation or cancellation. The setup permission itself must be authorized
 by the user through Android. Installing an APK cannot silently grant it.
 
-## Legacy root helper
+## Automatic root activation on Android 8–10
 
-The 1.1.3 root/debug helper remains supported for existing users:
+On rooted Android 8–10, opening DroidPad automatically starts its bundled helper
+when gesture protection is enabled. Authorize DroidPad in the normal root-manager
+dialog and remember the choice. Opening the app after a reboot activates the
+helper again; entering the touchpad with the menu hidden applies protection.
+There is no boot script and no computer is needed. Android 11+ continues to use
+the non-root wireless-debugging route.
+
+If root is unavailable, denied or times out, ordinary touch controls remain
+available. Automatic authorization stops until you use **Try root activation
+again** in **System gesture protection**, or re-enable protection there. A failed
+attempt is remembered across app restarts to avoid repeated authorization dialogs.
+Disabling gesture protection also disables automatic activation.
+
+荣耀 8 的 Android 9 / LineageOS 16 可以随 APK 自动启动 root 辅助服务。首次在
+Magisk 等 root 管理器中允许 DroidPad 并记住授权；之后手机重启，只需打开应用并
+进入触控板，即可恢复通知栏和系统导航保护，无需电脑。拒绝或激活失败后不会反复
+请求授权，可在「系统手势保护」中重试。显示菜单、失去焦点或退出触控板时解除保护。
+
+The app invokes `su` as its own UID; root-manager policy remains under user control.
+Activation runs separately from Activity focus so its authorization dialog does
+not cancel startup. The helper holds a lock in private app storage and reports a
+heartbeat to an app-owned file. Startup verifies that the heartbeat advances,
+not just that a status file exists. If the helper dies during touchpad use, activation
+is checked again at most once every five seconds; failed authorization still needs
+a manual retry. Helpers started from the APK exit when an update removes that APK,
+so reopening uses the updated code. Only the touchpad UI writes protection leases;
+they expire after 1.2 seconds without a responsive foreground UI. The helper
+releases its StatusBar Binder token on exit; no permanent system setting changes.
+
+For development or manual activation, the computer tool remains available:
 
 ```sh
 python3 tools/android/gesture_guard.py --serial YOUR_DEVICE_SERIAL
 python3 tools/android/gesture_guard.py --serial YOUR_DEVICE_SERIAL --stop
 ```
 
-It requires `su 0` and a computer with Python 3 and ADB. It is optional and separate
-from the built-in non-root route. Run it again after reboot if using that route.
-
-荣耀 8 的 Android 9 / LineageOS 16 可以使用此 root 辅助服务，不需要 Android 11
-的无线调试配对。仅安装 APK 不会启动此服务；激活后按音量键可切换菜单与保护状态。
-本方案没有开机自启，也不会在打开 APK 时自动执行 root 命令。手机重启后必须
-重新运行上述激活命令；服务仍在运行时，重新进入触控板会自动恢复保护。
+It requires `su 0` and a computer with Python 3 and ADB. `--stop` releases the
+current helper; disable protection in the app to also prevent automatic activation.
+When migrating from an older computer-started helper, stop it once before opening
+the updated app. Old helper binaries cannot detect APK replacement.
 
 开发调试时，可单独编译 `GestureGuardServer.java` 为 DEX，并指定
 `--helper-dex /path/to/classes.dex` 来替换辅助服务，无需覆盖安装 APK 或中断蓝牙连接。
@@ -99,3 +125,17 @@ leak in the helper: Android streams do not own a supplied FileDescriptor, so all
 Os.open calls now have explicit Os.close cleanup. The old helper reached 1024
 open descriptors; the fixed helper stayed at 33 during a 61-second observation
 with fresh status updates and active protection throughout.
+
+Automatic root activation on Honor 8 / Android 9: the app requested authorization
+through Magisk and started the helper from its installed APK. Reopening reused a
+single running helper; stopping both app and helper, then opening the app, restored
+protection without a computer activation command or another authorization dialog.
+A killed helper recovered in about 1.03 seconds in one observation. APK replacement
+terminated the old helper and opening the updated app started its bundled copy.
+Top-edge gestures were blocked with the menu hidden and available with it shown.
+A 1.6-second app suspension and force-stop both released navigation restrictions.
+No phone reboot was performed: missing-process recovery was simulated instead.
+The release build and lint passed; all 63 JVM tests passed. Automatic root startup
+on Android 8 and 10 has not been device-tested.
+Final helper descriptors stayed at 34 during 46.39 seconds of active
+protection, and a second helper invocation exited without creating another service.

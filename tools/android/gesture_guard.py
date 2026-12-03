@@ -36,6 +36,7 @@ def main():
         root("kill " + pid)
     if args.stop:
         print("Gesture guard stopped; its system navigation restrictions are released.")
+        print("Disable gesture protection in the app to prevent automatic reactivation.")
         return
 
     package = shell("cmd", "package", "list", "packages", "-U", PACKAGE)
@@ -43,6 +44,9 @@ def main():
     if not match:
         raise SystemExit("Install DroidPad before starting the helper.")
     uid = match.group(1)
+    directory = "/data/user/" + str(int(uid) // 100000) + "/" + PACKAGE + "/files/gesture-guard"
+    prepare = "mkdir -p " + shlex.quote(directory) + " && touch " + shlex.quote(directory + "/singleton")
+    root("su " + uid + " sh -c " + shlex.quote(prepare))
     paths = shell("pm", "path", PACKAGE).splitlines()
     apk = next((path.removeprefix("package:") for path in paths if path.endswith("/base.apk")), None)
     if not apk:
@@ -67,7 +71,7 @@ def main():
     else:
         raise SystemExit("Helper did not become ready; inspect /data/local/tmp/droidpad-gesture-guard.log")
     print("Helper started. Open the touch surface; either volume key restores the menu and system gestures.")
-    print("Run this command again after restarting the phone. Use --stop to remove the running helper.")
+    print("Rooted Android 8–10 can also activate from the app. Use --stop to remove the running helper.")
 
 
 if __name__ == "__main__":

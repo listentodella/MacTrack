@@ -8,7 +8,7 @@
 # Keep line numbers for debugging
 -keepattributes SourceFile,LineNumberTable
 
-# Optional ADB entry point; runs outside the ordinary app process.
+# Privileged helper entry points; run outside the ordinary app process.
 -keep class com.dps.droidpadmacos.system.GestureGuardServer { *; }
 -keep class com.dps.droidpadmacos.system.GestureGuardBridge { *; }
 # LibADB selects the bundled TLS provider using reflection.

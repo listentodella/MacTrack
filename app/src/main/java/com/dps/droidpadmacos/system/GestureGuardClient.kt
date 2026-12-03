@@ -33,11 +33,13 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
         worker = null
         protectedState.value = false
         if (!requested) return
+        RootGestureGuard.ensureStarted(app)
         worker = scope.launch {
             var connection: GuardConnection? = null
             val lease = File(directory, "lease-${UUID.randomUUID()}")
             val temporary = File(directory, "${lease.name}.tmp")
             val status = File(directory, "status")
+            var nextActivationCheck = 0L
             try {
                 while (isActive) {
                     // Capture on the UI thread, before doing file IO. An ANR cannot renew a lease.
@@ -56,9 +58,12 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                             if (status.createNewFile()) status.writeText("0 0\n")
                             temporary.writeText("${Process.myPid()} $now\n")
                             if (!temporary.renameTo(lease)) throw IOException("Lease rename failed")
-                            val reply = status.readText().trim().split(' ')
-                            val age = now - (reply.getOrNull(0)?.toLongOrNull() ?: 0L)
-                            reply.getOrNull(1) == "1" && age in -250L..700L
+                            val rootStatus = RootGestureGuard.status(app)
+                            if (rootStatus == null && now >= nextActivationCheck) {
+                                nextActivationCheck = now + 5000
+                                RootGestureGuard.ensureStarted(app)
+                            }
+                            rootStatus?.protected == true
                         } catch (_: IOException) {
                             false
                         }

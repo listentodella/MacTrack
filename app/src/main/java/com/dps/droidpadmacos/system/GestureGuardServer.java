@@ -1,6 +1,7 @@
 package com.dps.droidpadmacos.system;
 
 import android.os.Binder;
+import android.os.Build;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.SystemClock;
@@ -9,13 +10,14 @@ import android.system.OsConstants;
 import android.system.StructStat;
 import java.io.File;
 import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
-/** Started explicitly through ADB on a rooted/debug device, never by the app itself. */
-// Optional shell helper: never launched by the Android 8.0 BLE backend.
-@androidx.annotation.RequiresApi(27)
+/** Started by the app with user-authorized root on Android 8–10, or through the ADB tool. */
 public final class GestureGuardServer {
     private static final String PACKAGE = "com.dps.droidpadmacos";
     private static final int DISABLE_NAVIGATION = 0x03610000; // expand, home, back, recents, search
@@ -57,7 +59,9 @@ public final class GestureGuardServer {
     }
 
     private FileDescriptor openOwned(File file, int mode) throws Exception {
-        FileDescriptor descriptor = Os.open(file.getPath(), mode | OsConstants.O_NOFOLLOW | OsConstants.O_CLOEXEC, 0);
+        // API 26 does not expose O_CLOEXEC. This helper never spawns child processes.
+        int closeOnExec = Build.VERSION.SDK_INT >= 27 ? OsConstants.O_CLOEXEC : 0;
+        FileDescriptor descriptor = Os.open(file.getPath(), mode | OsConstants.O_NOFOLLOW | closeOnExec, 0);
         try {
             StructStat stat = Os.fstat(descriptor);
             if (stat.st_uid == appUid && OsConstants.S_ISREG(stat.st_mode) && stat.st_size <= 128) return descriptor;
@@ -118,8 +122,12 @@ public final class GestureGuardServer {
             FileDescriptor descriptor = openOwned(status, OsConstants.O_WRONLY);
             if (descriptor == null) return;
             try {
-                Os.ftruncate(descriptor, 0);
-                byte[] bytes = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
+                // Fixed-size records avoid an empty status between truncation and writing.
+                // Whitespace padding replaces every old byte without reopening by path.
+                byte[] bytes = new byte[128];
+                Arrays.fill(bytes, (byte) ' ');
+                byte[] record = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
+                System.arraycopy(record, 0, bytes, 0, record.length);
                 int offset = 0;
                 while (offset < bytes.length) {
                     int count = Os.write(descriptor, bytes, offset, bytes.length - offset);
@@ -134,13 +142,26 @@ public final class GestureGuardServer {
         }
     }
 
-    private void run() throws Exception {
+    private boolean sameInstallation(StructStat lockStat) {
+        try {
+            StructStat current = Os.lstat(new File(directory, "singleton").getPath());
+            return current.st_uid == appUid && OsConstants.S_ISREG(current.st_mode)
+                    && current.st_dev == lockStat.st_dev && current.st_ino == lockStat.st_ino;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void run(StructStat lockStat) throws Exception {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try { setEnabled(false); } catch (Exception ignored) { }
         }));
         System.out.println("READY uid=" + appUid + " watchdog=" + LEASE_TIMEOUT_MS + "ms");
+        // Package replacement removes the old APK. Release this helper so the next
+        // app launch runs the new code instead of retaining an obsolete root process.
+        File source = new File(System.getenv("CLASSPATH"));
         try {
-            while (true) {
+            while (source.isFile() && sameInstallation(lockStat)) {
                 boolean requested = hasFreshLease();
                 if (requested != enabled) setEnabled(requested);
                 publishStatus();
@@ -151,10 +172,27 @@ public final class GestureGuardServer {
         }
     }
 
+    private void runSingleton() throws Exception {
+        StructStat stat = Os.lstat(directory.getPath());
+        if (stat.st_uid != appUid || !OsConstants.S_ISDIR(stat.st_mode)) {
+            throw new SecurityException("Invalid helper directory");
+        }
+        FileDescriptor descriptor = openOwned(new File(directory, "singleton"), OsConstants.O_RDWR);
+        if (descriptor == null) throw new SecurityException("Invalid helper lock");
+        // A private file lock cannot be claimed by other apps. Keep this inode open
+        // for the helper's entire lifetime; never replace it during app activation.
+        try (FileOutputStream stream = new FileOutputStream(descriptor);
+             FileLock lock = stream.getChannel().tryLock()) {
+            if (lock != null) run(Os.fstat(descriptor));
+        } finally {
+            Os.close(descriptor); // The Android stream borrows this descriptor.
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (Process.myUid() != 0 || args.length != 1) {
-            throw new SecurityException("Start using the documented ADB root helper command");
+            throw new SecurityException("Root and the installed app UID are required");
         }
-        new GestureGuardServer(Integer.parseInt(args[0])).run();
+        new GestureGuardServer(Integer.parseInt(args[0])).runSingleton();
     }
 }

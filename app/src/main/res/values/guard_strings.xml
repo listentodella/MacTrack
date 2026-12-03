@@ -30,6 +30,10 @@
     <string name="guard_connect_port">Wireless debugging connection port</string>
     <string name="guard_pair">Pair this device</string>
     <string name="guard_activate">Activate protection</string>
-    <string name="guard_older_android">Built-in wireless pairing requires Android 11 or later. On Android 10, ordinary touchpad control remains available; enhanced protection needs a computer-assisted setup.</string>
+    <string name="guard_older_android">On rooted Android 8–10, protection activates automatically when DroidPad opens. Allow its root request and save that choice in your root manager. After a phone restart, open DroidPad and enter the touchpad to restore protection. No computer is needed.</string>
+    <string name="guard_root_intro">Prevent accidental Home, Back and notification gestures while using the touchpad. Press either volume key to show the menu and restore system navigation. Enhanced protection on this Android version requires root authorization.</string>
+    <string name="guard_root_starting">Activating protection. Allow DroidPad in the root authorization dialog if prompted…</string>
+    <string name="guard_root_failed">Protection could not start. Ordinary touchpad control is still available. If this phone is rooted, allow DroidPad in your root manager and tap Try again. Authorization will not be requested repeatedly.</string>
+    <string name="guard_root_retry">Try root activation again</string>
     <string name="guard_help">Setup help and open-source notices</string>
 </resources>

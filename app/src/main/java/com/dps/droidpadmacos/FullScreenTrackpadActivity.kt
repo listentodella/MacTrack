@@ -166,6 +166,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         writer.println("${prefix}TabletMode surface=$tabletSurfaceBounds")
         writer.println("${prefix}TrackpadWindow requestedOrientation=$requestedOrientation configurationOrientation=${resources.configuration.orientation}")
         writer.println("${prefix}SystemGestureGuard protected=${gestureGuard.isProtected.value}")
+        writer.println("${prefix}RootGuardSetup phase=${com.dps.droidpadmacos.system.RootGestureGuard.phase.value}")
         writer.println("${prefix}TabletMode forwarded=${touchGate.forwardedEvents} ignored=${touchGate.ignoredEvents} canceled=${touchGate.canceledGestures} filtered=${touchGate.filteredEvents} rawPointers=${touchGate.lastRawPointerCount} dispatchedPointers=${touchGate.lastDispatchedPointerCount}")
         writer.println("${prefix}${viewModel.browserGestureDiagnostics()}")
         writer.println("${prefix}${viewModel.gestureDiagnostics()}")

@@ -30,6 +30,10 @@
     <string name="guard_connect_port">无线调试主页的连接端口</string>
     <string name="guard_pair">与本机配对</string>
     <string name="guard_activate">激活保护</string>
-    <string name="guard_older_android">内置无线配对需要 Android 11 及以上。Android 10 仍可使用普通触控板；增强保护需要电脑辅助设置。</string>
+    <string name="guard_older_android">已 root 的 Android 8–10 会在打开 DroidPad 时自动激活保护。首次请允许 root 授权，并在 root 管理器中记住选择。手机重启后，打开应用并进入触控板即可恢复保护，无需电脑。</string>
+    <string name="guard_root_intro">使用触控板时，避免误触回桌面、返回和通知栏。按任一音量键显示菜单后，恢复系统导航。当前 Android 版本的增强保护需要 root 授权。</string>
+    <string name="guard_root_starting">正在激活保护；若出现 root 授权弹窗，请允许 DroidPad…</string>
+    <string name="guard_root_failed">保护未能启动，普通触控板仍可使用。如果手机已 root，请在 root 管理器中允许 DroidPad 后重试。应用不会反复弹出授权请求。</string>
+    <string name="guard_root_retry">重试 root 激活</string>
     <string name="guard_help">设置帮助与开源声明</string>
 </resources>

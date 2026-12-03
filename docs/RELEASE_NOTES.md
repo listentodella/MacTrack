@@ -17,8 +17,10 @@ Android 8.0+ · BLE HID on Android 8 (experimental), classic HID Device on Andro
 保护，无需 Shizuku；手机重启后仍需重新激活。
 
 修复可选 root 系统手势辅助服务的文件句柄泄漏，避免运行一段时间后保护失效。
-荣耀 8 / Android 9 已验证顶部下拉屏蔽和音量键恢复操作。root 辅助服务需手动
-激活，手机重启后仅打开 APK 不会自动启动；详见[系统手势说明](SYSTEM_GESTURES.md)。
+荣耀 8 / Android 9 已验证顶部下拉屏蔽和音量键恢复操作。已 root 的 Android 8–10
+现在会随 APK 自动激活辅助服务；首次允许并保存 root 授权后，手机重启只需打开应用
+并进入触控板。拒绝或失败后可在设置中重试，不会反复请求授权；
+详见[系统手势说明](SYSTEM_GESTURES.md)。
 
 Version 1.3 adds complete four-finger mappings, optional three-finger drag, lookup,
 horizontal/inertial scrolling, double-tap page zoom, and configurable rotation and
@@ -32,7 +34,9 @@ standard mouse/keyboard events, not native Apple multitouch or Force Touch.
 
 The optional root gesture helper now closes its file descriptors explicitly,
 preventing protection from expiring after descriptor exhaustion. Android 9 on
-Honor 8 was tested. Activate the helper again after reboot; opening the APK alone
-does not launch a privileged helper or install a boot service.
+Honor 8 was tested. On rooted Android 8–10, opening DroidPad now activates the
+helper automatically, including after reboot. Authorize and remember DroidPad in
+your root manager once. Failed authorization requires a manual retry in System
+gesture protection; no boot service is installed.
 
 Install the APK; checksum and dependency source archives are optional downloads.

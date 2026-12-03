@@ -173,6 +173,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        com.dps.droidpadmacos.system.RootGestureGuard.ensureStarted(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openedTrackpadFor = savedInstanceState?.getString("opened_trackpad_for")
