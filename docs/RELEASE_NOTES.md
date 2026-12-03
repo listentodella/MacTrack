@@ -16,6 +16,10 @@ Android 8.0+ · BLE HID on Android 8 (experimental), classic HID Device on Andro
 菜单和起步延迟优化。支持无线调试的 Android 11+ 可在 APK 内激活系统手势
 保护，无需 Shizuku；手机重启后仍需重新激活。
 
+修复可选 root 系统手势辅助服务的文件句柄泄漏，避免运行一段时间后保护失效。
+荣耀 8 / Android 9 已验证顶部下拉屏蔽和音量键恢复操作。root 辅助服务需手动
+激活，手机重启后仅打开 APK 不会自动启动；详见[系统手势说明](SYSTEM_GESTURES.md)。
+
 Version 1.3 adds complete four-finger mappings, optional three-finger drag, lookup,
 horizontal/inertial scrolling, double-tap page zoom, and configurable rotation and
 right-edge actions. Open Gesture settings from the volume-key menu. Three-finger
@@ -25,5 +29,10 @@ Horizontal scrolling and browser navigation are selectable alternatives.
 Double tap delays right-click by 280 ms. App launcher/Notification Center need
 Mac shortcut setup; rotation needs app-specific bindings. This release uses
 standard mouse/keyboard events, not native Apple multitouch or Force Touch.
+
+The optional root gesture helper now closes its file descriptors explicitly,
+preventing protection from expiring after descriptor exhaustion. Android 9 on
+Honor 8 was tested. Activate the helper again after reboot; opening the APK alone
+does not launch a privileged helper or install a boot service.
 
 Install the APK; checksum and dependency source archives are optional downloads.

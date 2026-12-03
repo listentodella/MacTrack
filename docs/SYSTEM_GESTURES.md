@@ -64,6 +64,15 @@ python3 tools/android/gesture_guard.py --serial YOUR_DEVICE_SERIAL --stop
 It requires `su 0` and a computer with Python 3 and ADB. It is optional and separate
 from the built-in non-root route. Run it again after reboot if using that route.
 
+荣耀 8 的 Android 9 / LineageOS 16 可以使用此 root 辅助服务，不需要 Android 11
+的无线调试配对。仅安装 APK 不会启动此服务；激活后按音量键可切换菜单与保护状态。
+本方案没有开机自启，也不会在打开 APK 时自动执行 root 命令。手机重启后必须
+重新运行上述激活命令；服务仍在运行时，重新进入触控板会自动恢复保护。
+
+开发调试时，可单独编译 `GestureGuardServer.java` 为 DEX，并指定
+`--helper-dex /path/to/classes.dex` 来替换辅助服务，无需覆盖安装 APK 或中断蓝牙连接。
+不指定此参数时仍使用已安装 APK 内的辅助服务。`--stop` 可停止任一方式启动的服务。
+
 ## Open-source notices
 
 See [dependencies, licenses and rebuilding](../third_party/README.md). License texts
@@ -80,4 +89,13 @@ notification shade and Home. Turning wireless debugging off and reopening the
 app keeps protection available. A stopped app UI released restrictions in 1.28 s;
 killing the helper released them in 0.08 s. Force-stopping the app also released
 restrictions. 39 JVM unit tests passed, including expiry and authentication tests.
-Retail firmware and other manufacturers have not been device-tested.
+Other firmware has not been device-tested with this non-root activation route.
+
+Honor 8 / Android 9 (LineageOS 16, rooted): the optional root helper blocked two
+consecutive notification-shade swipes while the touchpad was active. The volume
+key restored normal shade access, and hiding the menu re-enabled protection.
+Stopping the helper cleared both StatusBar restriction flags. Fixed a descriptor
+leak in the helper: Android streams do not own a supplied FileDescriptor, so all
+Os.open calls now have explicit Os.close cleanup. The old helper reached 1024
+open descriptors; the fixed helper stayed at 33 during a 61-second observation
+with fresh status updates and active protection throughout.

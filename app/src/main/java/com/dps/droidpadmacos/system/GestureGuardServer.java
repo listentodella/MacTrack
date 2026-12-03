@@ -9,8 +9,7 @@ import android.system.OsConstants;
 import android.system.StructStat;
 import java.io.File;
 import java.io.FileDescriptor;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 
@@ -83,15 +82,18 @@ public final class GestureGuardServer {
                 try {
                     FileDescriptor descriptor = openOwned(file, OsConstants.O_RDONLY);
                     if (descriptor == null) continue;
-                    try (FileInputStream input = new FileInputStream(descriptor)) {
-                    byte[] bytes = new byte[129];
-                    int count = input.read(bytes);
-                    if (count < 1 || count > 128) continue;
-                    String[] fields = new String(bytes, 0, count, StandardCharsets.UTF_8).trim().split(" ");
-                    if (fields.length != 2) continue;
-                    int pid = Integer.parseInt(fields[0]);
-                    long age = now - Long.parseLong(fields[1]);
-                    if (age >= 0 && age <= LEASE_TIMEOUT_MS && Os.stat("/proc/" + pid).st_uid == appUid) return true;
+                    try {
+                        byte[] bytes = new byte[129];
+                        int count = Os.read(descriptor, bytes, 0, bytes.length);
+                        if (count < 1 || count > 128) continue;
+                        String[] fields = new String(bytes, 0, count, StandardCharsets.UTF_8).trim().split(" ");
+                        if (fields.length != 2) continue;
+                        int pid = Integer.parseInt(fields[0]);
+                        long age = now - Long.parseLong(fields[1]);
+                        if (age >= 0 && age <= LEASE_TIMEOUT_MS && Os.stat("/proc/" + pid).st_uid == appUid) return true;
+                    } finally {
+                        // Android streams borrow a supplied FileDescriptor; Os.open owns this one.
+                        Os.close(descriptor);
                     }
                 } catch (Exception ignored) {
                     // A disappearing, malformed or stale file cannot keep navigation disabled.
@@ -115,9 +117,17 @@ public final class GestureGuardServer {
         try {
             FileDescriptor descriptor = openOwned(status, OsConstants.O_WRONLY);
             if (descriptor == null) return;
-            try (FileOutputStream output = new FileOutputStream(descriptor)) {
+            try {
                 Os.ftruncate(descriptor, 0);
-                output.write((SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8));
+                byte[] bytes = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
+                int offset = 0;
+                while (offset < bytes.length) {
+                    int count = Os.write(descriptor, bytes, offset, bytes.length - offset);
+                    if (count <= 0) throw new IOException("Unable to publish guard status");
+                    offset += count;
+                }
+            } finally {
+                Os.close(descriptor);
             }
         } catch (Exception ignored) {
             // The app treats a missing status as unavailable.

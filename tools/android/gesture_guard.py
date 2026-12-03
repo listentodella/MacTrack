@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Start/stop the optional navigation guard on an explicitly selected rooted device."""
 import argparse
+from pathlib import Path
 import re
 import shlex
 import subprocess
@@ -14,7 +15,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True, help="ADB serial from adb devices")
     parser.add_argument("--stop", action="store_true", help="Stop the helper and restore navigation")
+    parser.add_argument("--helper-dex", type=Path, help="Use a locally built helper DEX without reinstalling DroidPad")
     args = parser.parse_args()
+    if args.helper_dex and not args.helper_dex.is_file():
+        parser.error("--helper-dex must name an existing local DEX file")
     adb = ["adb", "-s", args.serial]
 
     def shell(*command):
@@ -43,8 +47,12 @@ def main():
     apk = next((path.removeprefix("package:") for path in paths if path.endswith("/base.apk")), None)
     if not apk:
         raise SystemExit("Installed base APK not found")
+    classpath = apk
+    if args.helper_dex:
+        classpath = "/data/local/tmp/droidpad-gesture-guard.dex"
+        subprocess.run(adb + ["push", str(args.helper_dex), classpath], check=True, capture_output=True, timeout=20)
     command = (
-        "CLASSPATH=" + shlex.quote(apk) + " nohup app_process /system/bin --nice-name=" + PROCESS
+        "CLASSPATH=" + shlex.quote(classpath) + " nohup app_process /system/bin --nice-name=" + PROCESS
         + " " + PACKAGE + ".system.GestureGuardServer " + uid
         + " >/data/local/tmp/droidpad-gesture-guard.log 2>&1 </dev/null &"
     )
