@@ -61,7 +61,8 @@ public final class GestureGuardServer {
     }
 
     private FileDescriptor openOwned(File file, int mode) throws Exception {
-        // API 26 does not expose O_CLOEXEC. This helper never spawns child processes.
+        // API 26 does not expose O_CLOEXEC. These owned-file descriptors are closed
+        // before backlight.update() can spawn its worker.
         int closeOnExec = Build.VERSION.SDK_INT >= 27 ? OsConstants.O_CLOEXEC : 0;
         FileDescriptor descriptor = Os.open(file.getPath(), mode | OsConstants.O_NOFOLLOW | closeOnExec, 0);
         try {
@@ -135,7 +136,7 @@ public final class GestureGuardServer {
                 // Whitespace padding replaces every old byte without reopening by path.
                 byte[] bytes = new byte[128];
                 Arrays.fill(bytes, (byte) ' ');
-                byte[] record = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + " " + (backlight.isDark() ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
+                byte[] record = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + " " + (backlight.isDark() ? "1" : "0") + " 4\n").getBytes(StandardCharsets.UTF_8);
                 System.arraycopy(record, 0, bytes, 0, record.length);
                 int offset = 0;
                 while (offset < bytes.length) {

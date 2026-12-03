@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Launched from the installed APK by on-device ADB. Does not require root. */
 public final class GestureGuardBridge {
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     public static final String PACKAGE = "com.dps.droidpadmacos";
     private static final ConcurrentHashMap<Socket, Long> darkLeases = new ConcurrentHashMap<>();
     private static final RootBacklight backlight = new RootBacklight();

@@ -34,6 +34,20 @@ class RootGuardStatusTest {
         assertFalse(RootGuardStatus.parse("1000 1", 1000)!!.backlightOff)
         assertFalse(RootGuardStatus.parse("1000 1 0", 1000)!!.backlightOff)
         assertTrue(RootGuardStatus.parse("1000 1 1", 1000)!!.backlightOff)
+        assertFalse(RootGuardStatus.parse("1000 1 1", 1000)!!.touchPowerGuarded)
+    }
+
+    @Test fun onlyNewHelperAdvertisesGuardedTouchPower() {
+        val active = RootGuardStatus.parse("1000 1 1 4".padEnd(128), 1000)!!
+        assertTrue(active.touchPowerGuarded)
+        assertTrue(active.backlightOff)
+        assertTrue(active.protected)
+        val idle = RootGuardStatus.parse("1000 0 0 4", 1000)!!
+        assertTrue(idle.touchPowerGuarded)
+        assertFalse(idle.backlightOff)
+        for (version in listOf("0", "1", "3", "5", "unknown", "4 4")) {
+            assertNull(RootGuardStatus.parse("1000 1 1 $version", 1000))
+        }
     }
 
     @Test fun toleratesIoSchedulingButRejectsFutureRecords() {

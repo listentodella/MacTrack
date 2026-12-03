@@ -35,7 +35,7 @@
     <string name="touch_idle_hint">保持连接活跃，减少停顿后再次滑动的等待。会增加蓝牙耗电；打开设置或退出触控板即停止。遇到起步迟滞时可开启。</string>
     <string name="touch_dim">触控板中使用最低亮度</string>
     <string name="touch_backlight_off">优先关闭背光</string>
-    <string name="touch_backlight_hint">通过系统手势保护尝试可用的背光控制；设备不支持或权限不足时，回退到最低亮度。触摸保持工作，按任一音量键点亮菜单，离开触控板也会恢复亮度。</string>
+    <string name="touch_backlight_hint">优先关闭背光并保持触摸唤醒；辅助服务无法保持或确认触控电源状态时，回退到最低亮度。按任一音量键点亮菜单，离开触控板恢复亮度和原有触控电源策略。</string>
     <string name="touch_brightness_hint">显示菜单、打开设置或离开触控界面时，亮度恢复为系统控制。其他应用保持正常触控。</string>
     <string name="touch_navigation">双指横滑前进／后退</string>
     <string name="touch_navigation_hint">双指向右滑后退，向左滑前进，抬起时执行。作用于 Mac 当前应用；浏览器页面需有可前进或后退的记录。</string>

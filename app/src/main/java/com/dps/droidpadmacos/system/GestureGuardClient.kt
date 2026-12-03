@@ -64,10 +64,11 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                         try {
                             directory.mkdirs()
                             if (status.createNewFile()) status.writeText("0 0\n")
-                            temporary.writeText("${Process.myPid()} $now ${if (dark) 1 else 0}\n")
-                            if (!temporary.renameTo(lease)) throw IOException("Lease rename failed")
                             val rootStatus = RootGestureGuard.status(app)
-                            darkState.value = rootStatus?.backlightOff == true
+                            val guardedDark = dark && rootStatus?.touchPowerGuarded == true
+                            temporary.writeText("${Process.myPid()} $now ${if (guardedDark) 1 else 0}\n")
+                            if (!temporary.renameTo(lease)) throw IOException("Lease rename failed")
+                            darkState.value = guardedDark && rootStatus?.backlightOff == true
                             if (rootStatus == null && now >= nextActivationCheck) {
                                 nextActivationCheck = now + 5000
                                 RootGestureGuard.ensureStarted(app)

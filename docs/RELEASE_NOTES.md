@@ -42,7 +42,7 @@ gesture protection; no boot service is installed.
 Install the APK; checksum and dependency source archives are optional downloads.
 
 增加背光省电：所有机型优先通过已激活的辅助服务尝试关闭背光，不支持或权限不足
-时回退最低亮度。进入触控板且菜单隐藏时生效，触摸保持工作；
+时回退最低亮度。进入触控板且菜单隐藏时生效；
 按任一音量键点亮菜单，退出触控板恢复亮度。开关位于「区域设置 → 手势与省电」。
 同时修正部分 Android 9 ROM 忽略零亮度请求的问题。背光辅助进程带心跳恢复，
 应用或辅助进程异常退出时恢复背光；实际节电幅度尚未测量。
@@ -58,3 +58,14 @@ positive brightness step, avoiding ROMs that ignore an exactly-zero override.
 
 Three-finger swipes can resume after a brief single-contact interruption, using a
 fresh origin and the usual distance threshold. Completed swipes never fire twice.
+
+背光省电现在优先保证触控电源状态：通过可识别的标准运行时电源管理接口保持 TP
+唤醒，再尝试关背光并持续检查。TP 仍进入休眠、接口不可用或状态无法确认时，
+回退最低亮度；退出和故障时恢复原有策略。当前支持范围是 Linux runtime PM，
+厂家私有的休眠/扫描模式仍需针对具体驱动适配，不能保证所有芯片保持全速。
+详见 [触控与背光](TOUCH_POWER.md)。
+
+Backlight-off sessions now hold and monitor touch runtime power where the standard
+Linux interface is available. Missing controls, unobservable states, or touch sleep
+fall back to minimum brightness. Exit and failure restore the previous power policy.
+Vendor-specific internal scan/doze modes still require a verified driver adapter.

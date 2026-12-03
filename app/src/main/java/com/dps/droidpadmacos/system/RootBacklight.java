@@ -3,6 +3,7 @@ package com.dps.droidpadmacos.system;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.SystemClock;
+import android.util.Log;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -13,9 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Backlight only: display power and touch input remain on. No arbitrary sysfs paths. */
+/** Prefer backlight off while holding observable touch runtime power active. */
 public final class RootBacklight implements AutoCloseable {
     private Hardware hardware;
+    private TouchPowerGuard touch;
     private java.lang.Process worker;
     private DataOutputStream commands;
     private int restoreBrightness;
@@ -25,41 +27,42 @@ public final class RootBacklight implements AutoCloseable {
 
     public synchronized void update(long uiTimestamp) {
         dark = false;
+        if (uiTimestamp < 0) {
+            close();
+            return;
+        }
         try {
             if (worker != null && !worker.isAlive()) {
                 // SIGKILL cannot run the worker's finally block; its supervisor restores light.
                 close();
                 failed = true;
             }
-            if (uiTimestamp < 0) failed = false;
             if (worker == null) {
-                if (uiTimestamp < 0 || failed) return;
+                if (failed) return;
                 hardware = new Hardware(null);
+                touch = TouchPowerGuard.discover();
                 restoreBrightness = hardware.read();
                 if (restoreBrightness <= 0) return;
+                touch.armRestore();
                 worker = new ProcessBuilder("/system/bin/app_process", "/system/bin",
                         "--nice-name=DroidPadBacklight", Worker.class.getName(),
-                        Integer.toString(restoreBrightness), hardware.brightness.getPath())
+                        Integer.toString(restoreBrightness), hardware.brightness.getPath(),
+                        touch.device.getPath(), touch.originalControl)
                         .redirectOutput(new File("/dev/null")).redirectError(new File("/dev/null")).start();
                 commands = new DataOutputStream(worker.getOutputStream());
             }
             int current = hardware.read();
             if (current > 0) restoreBrightness = current;
-            if (uiTimestamp >= 0) restoreOnClose = true;
-            else if (current > 0) restoreOnClose = false;
+            restoreOnClose = true;
             // Timestamp still originates on the UI thread; a stalled supervisor cannot renew it.
             commands.writeLong(uiTimestamp);
             commands.writeInt(restoreBrightness);
             commands.flush();
-            if (uiTimestamp < 0 && restoreOnClose) {
-                // Menu/exit must also work if the worker itself has stalled.
-                hardware.restore(restoreBrightness);
-                restoreOnClose = false;
-            }
-            dark = uiTimestamp >= 0 && current == 0;
+            dark = current == 0 && touch.isAwake();
         } catch (Exception failure) {
             close();
             failed = true;
+            Log.w("DroidPadBacklight", "Using minimum brightness: " + failure.getMessage());
         }
     }
 
@@ -70,15 +73,22 @@ public final class RootBacklight implements AutoCloseable {
         try { if (commands != null) commands.close(); } catch (Exception ignored) { }
         commands = null;
         if (worker != null) {
-            // EOF makes the worker restore. Do not kill it while it is performing cleanup.
-            try { worker.waitFor(300, TimeUnit.MILLISECONDS); } catch (Exception ignored) { }
+            // EOF normally restores both resources. A stalled child cannot be reused;
+            // stop it before the supervisor restores from its independent snapshots.
+            try {
+                if (!worker.waitFor(300, TimeUnit.MILLISECONDS)) {
+                    worker.destroyForcibly();
+                    if (!worker.waitFor(300, TimeUnit.MILLISECONDS)) failed = true;
+                }
+            } catch (Exception ignored) { failed = true; }
             try { if (restoreOnClose) hardware.restore(restoreBrightness); } catch (Exception ignored) { }
             worker = null;
         }
+        try { if (touch != null) touch.close(); } catch (Exception ignored) { }
         restoreOnClose = false;
     }
 
-    private static final class Hardware {
+    private static final class Hardware implements BacklightSession.Display {
         private final File brightness;
         private final int maximum;
         private final Object power;
@@ -109,22 +119,24 @@ public final class RootBacklight implements AutoCloseable {
             interactive = Class.forName("android.os.IPowerManager").getMethod("isInteractive");
         }
 
-        int read() throws Exception {
+        @Override public int read() throws Exception {
             int value = readNumber(brightness);
             if (value < 0 || value > maximum) throw new IllegalStateException("Invalid brightness");
             return value;
         }
 
-        void write(int value) throws Exception {
+        @Override public void write(int value) throws Exception {
             if (value < 0 || value > maximum) throw new IllegalArgumentException("Invalid brightness");
             try (FileOutputStream out = new FileOutputStream(brightness)) {
                 out.write((value + "\n").getBytes(StandardCharsets.US_ASCII));
             }
         }
 
-        void restore(int value) throws Exception {
+        @Override public boolean interactive() throws Exception { return (Boolean) interactive.invoke(power); }
+
+        @Override public void restore(int value) throws Exception {
             // Let Android retain ownership if it has already changed brightness or powered off.
-            if (value > 0 && value <= maximum && read() == 0 && (Boolean) interactive.invoke(power)) write(value);
+            if (value > 0 && value <= maximum && read() == 0 && interactive()) write(value);
         }
 
         private static int readNumber(File file) throws Exception {
@@ -142,13 +154,16 @@ public final class RootBacklight implements AutoCloseable {
         private static volatile int restoreBrightness;
 
         public static void main(String[] args) throws Exception {
-            if ((Process.myUid() != 0 && Process.myUid() != 2000) || args.length != 2) throw new SecurityException("Privileged worker only");
+            if ((Process.myUid() != 0 && Process.myUid() != 2000) || args.length != 4) throw new SecurityException("Privileged worker only");
             Hardware hardware = new Hardware(args[1]);
+            TouchPowerGuard touch = TouchPowerGuard.discover();
+            if (!touch.device.getPath().equals(args[2]) || !touch.originalControl.equals(args[3]))
+                throw new SecurityException("Touch controller or power policy changed");
             restoreBrightness = Integer.parseInt(args[0]);
             if (restoreBrightness <= 0 || restoreBrightness > hardware.maximum) throw new IllegalArgumentException();
             GuardLease lease = new GuardLease();
             AtomicBoolean closed = new AtomicBoolean(false);
-            AtomicBoolean owned = new AtomicBoolean(false);
+            BacklightSession session = new BacklightSession(hardware, touch, restoreBrightness);
             Thread input = new Thread(() -> {
                 try (DataInputStream in = new DataInputStream(System.in)) {
                     while (true) {
@@ -168,42 +183,19 @@ public final class RootBacklight implements AutoCloseable {
             input.setDaemon(true);
             input.start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                try { if (owned.get()) hardware.restore(restoreBrightness); } catch (Exception ignored) { }
+                try { session.close(); } catch (Exception ignored) { }
             }));
             try {
-                int zeroAttempts = 0;
-                int stableLevel = -1;
-                long stableSince = 0;
                 while (!closed.get()) {
-                    if (lease.active(SystemClock.uptimeMillis())) {
-                        int level = hardware.read();
-                        if (level != 0) {
-                            if (level != stableLevel) {
-                                stableLevel = level;
-                                stableSince = SystemClock.uptimeMillis();
-                            }
-                            // Android's brightness ramp can overwrite the first few writes.
-                            // Let it settle so both processes retain the actual minimum as backup,
-                            // rather than restoring an obsolete intermediate ramp value after failure.
-                            if (SystemClock.uptimeMillis() - stableSince >= 300) {
-                                if (++zeroAttempts > 20) throw new IllegalStateException("Backlight did not accept zero");
-                                hardware.write(0);
-                                owned.set(true);
-                            }
-                        } else {
-                            zeroAttempts = 0;
-                            stableLevel = -1;
-                        }
-                    } else if (owned.get()) {
-                        hardware.restore(restoreBrightness);
-                        owned.set(false);
-                        zeroAttempts = 0;
-                        stableLevel = -1;
-                    }
+                    long now = SystemClock.uptimeMillis();
+                    session.step(now, lease.active(now), restoreBrightness);
                     Thread.sleep(100);
                 }
+            } catch (Exception failure) {
+                Log.w("DroidPadBacklight", "Minimum brightness required: " + failure.getMessage());
+                throw failure;
             } finally {
-                if (owned.get()) hardware.restore(restoreBrightness);
+                session.close();
             }
         }
     }

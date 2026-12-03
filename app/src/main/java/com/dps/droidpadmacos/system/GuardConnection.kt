@@ -37,7 +37,7 @@ class GuardConnection(context: Context) : Closeable {
             if (!MessageDigest.isEqual(reply, GuardAuthentication.proof(endpoint.secret, "server", serverNonce, clientNonce)))
                 throw IOException("Helper authentication failed")
             protocol = input.readInt()
-            if (protocol !in 2..3) throw IOException("Unsupported helper protocol")
+            if (protocol !in 2..4) throw IOException("Unsupported helper protocol")
             serverUid = input.readInt()
             if (serverUid != 2000 && serverUid != 0) throw IOException("Unexpected helper identity")
         } catch (failure: Exception) {
@@ -49,10 +49,12 @@ class GuardConnection(context: Context) : Closeable {
     fun renew(timestamp: Long, dark: Boolean = false): Boolean {
         output.writeByte(if (protocol >= 3) 3 else 1)
         output.writeLong(timestamp)
-        if (protocol >= 3) output.writeBoolean(dark)
+        // v3 only controls the backlight; v4 also guards observable touch power.
+        if (protocol >= 3) output.writeBoolean(dark && protocol >= 4)
         output.flush()
         val protected = input.readBoolean()
-        backlightOff = protocol >= 3 && input.readBoolean()
+        val reportedDark = protocol >= 3 && input.readBoolean()
+        backlightOff = reportedDark && dark && protocol >= 4
         return protected
     }
 
