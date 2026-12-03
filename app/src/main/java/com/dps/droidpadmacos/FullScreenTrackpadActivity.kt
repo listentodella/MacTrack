@@ -129,7 +129,8 @@ class FullScreenTrackpadActivity : ComponentActivity() {
     private fun applyTabletBrightness() {
         updateSystemBars()
         gestureGuard.setEnabled(tabletModeActive && activityResumed && windowFocused &&
-            !editingTabletMode && !tabletControlsVisible)
+            !editingTabletMode && !tabletControlsVisible,
+            backlightOff = tabletMode.minimumBrightness && tabletMode.backlightOff)
         window.attributes = window.attributes.apply {
             screenBrightness = tabletMode.brightnessOverride(
                 activityResumed, windowFocused,
@@ -166,6 +167,7 @@ class FullScreenTrackpadActivity : ComponentActivity() {
         writer.println("${prefix}TabletMode surface=$tabletSurfaceBounds")
         writer.println("${prefix}TrackpadWindow requestedOrientation=$requestedOrientation configurationOrientation=${resources.configuration.orientation}")
         writer.println("${prefix}SystemGestureGuard protected=${gestureGuard.isProtected.value}")
+        writer.println("${prefix}Backlight off=${gestureGuard.isBacklightOff.value}")
         writer.println("${prefix}RootGuardSetup phase=${com.dps.droidpadmacos.system.RootGestureGuard.phase.value}")
         writer.println("${prefix}TabletMode forwarded=${touchGate.forwardedEvents} ignored=${touchGate.ignoredEvents} canceled=${touchGate.canceledGestures} filtered=${touchGate.filteredEvents} rawPointers=${touchGate.lastRawPointerCount} dispatchedPointers=${touchGate.lastDispatchedPointerCount}")
         writer.println("${prefix}${viewModel.browserGestureDiagnostics()}")

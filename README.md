@@ -60,7 +60,9 @@ DroidPad uses the standard Bluetooth HID protocol to register your Android devic
 ### Core Functionality
 
 - **Phone/tablet touch surface**: full screen or a movable, resizable area with
-  corner presets, rotation-aware positioning and window-only dimming.
+  corner presets, rotation-aware positioning and window dimming. The privileged helper first tries
+  to turn off a supported backlight while keeping touch active, falling back to
+  minimum brightness. Volume keys restore the lit menu.
 - **Landscape on entry**: immersive trackpad display even when system auto-rotate
   is off, with an option to follow system rotation instead.
 - **Hidden controls**: the touch surface uses the space previously occupied by

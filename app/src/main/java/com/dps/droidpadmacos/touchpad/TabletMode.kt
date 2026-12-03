@@ -37,6 +37,7 @@ data class TabletMode(
     val pinchZoom: Boolean = true,
     val idleLatencyProtection: Boolean = false,
     val landscape: Boolean = true,
+    val backlightOff: Boolean = true,
 ) {
     fun normalized() =
         copy(
@@ -128,7 +129,8 @@ data class TabletMode(
     }
 
     fun brightnessOverride(resumed: Boolean, focused: Boolean, editing: Boolean): Float =
-        if (minimumBrightness && resumed && focused && !editing) 0f else -1f
+        // Some Android 9 ROMs ignore an exactly-zero override; use the smallest positive step.
+        if (minimumBrightness && resumed && focused && !editing) 1f / 255f else -1f
 
     private fun Float.finiteOr(fallback: Float) = if (isFinite()) this else fallback
 

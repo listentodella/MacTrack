@@ -81,7 +81,7 @@
     </string-array>
     <string-array name="help_brightness_steps">
         <item>The menu, Settings, Full controls, Home and other apps restore brightness to system control.</item>
-        <item>The screen stays on at the lowest brightness Android allows; this is not screen-off input.</item>
+        <item>With system gesture protection active, the app first tries to turn off a supported backlight while keeping touch active. If unavailable, it uses minimum brightness. Either volume key lights the menu.</item>
         <item>Use Full controls for keyboard and sensor modes; use Touch surface to return.</item>
     </string-array>
     <string-array name="help_shortcuts_steps">

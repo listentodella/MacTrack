@@ -60,6 +60,7 @@ fun loadTabletMode(prefs: SharedPreferences, smallestWidthDp: Int): TabletMode {
             idleLatencyProtection =
                 prefs.getBoolean("tablet_idle_latency_protection", defaults.idleLatencyProtection),
             landscape = prefs.getBoolean("tablet_landscape", true),
+            backlightOff = prefs.getBoolean("tablet_backlight_off", true),
         )
         .normalized()
 }
@@ -78,6 +79,7 @@ private val TabletModeSaver =
                 it.pinchZoom,
                 it.idleLatencyProtection,
                 it.landscape,
+                it.backlightOff,
             )
         },
         restore = {
@@ -92,6 +94,7 @@ private val TabletModeSaver =
                     it[7] as Boolean,
                     it[8] as Boolean,
                     it.getOrNull(9) as? Boolean ?: true,
+                    it.getOrNull(10) as? Boolean ?: true,
                 )
                 .normalized()
         },
@@ -111,6 +114,7 @@ fun saveTabletMode(prefs: SharedPreferences, mode: TabletMode) {
         .putBoolean("tablet_pinch_zoom", s.pinchZoom)
         .putBoolean("tablet_idle_latency_protection", s.idleLatencyProtection)
         .putBoolean("tablet_landscape", s.landscape)
+        .putBoolean("tablet_backlight_off", s.backlightOff)
         .apply { if (s.twoFingerNavigation) putBoolean("gesture_horizontal_scroll", false) }
         .apply()
 }
@@ -417,6 +421,12 @@ private fun TabletModeEditor(
                         }
                         Text(stringResource(R.string.touch_brightness_hint))
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.touch_backlight_off), Modifier.weight(1f))
+                            Switch(checked = draft.backlightOff, enabled = draft.minimumBrightness,
+                                onCheckedChange = { draft = draft.copy(backlightOff = it) })
+                        }
+                        Text(stringResource(R.string.touch_backlight_hint))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.touch_navigation), Modifier.weight(1f))
                             Switch(
                                 checked = draft.twoFingerNavigation,
@@ -442,6 +452,7 @@ private fun TabletModeEditor(
                                 draft =
                                     draft.copy(
                                         minimumBrightness = true,
+                                        backlightOff = true,
                                         twoFingerNavigation = true,
                                         pinchZoom = true,
                                         idleLatencyProtection = false,

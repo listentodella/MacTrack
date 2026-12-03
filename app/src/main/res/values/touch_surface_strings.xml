@@ -34,6 +34,8 @@
     <string name="touch_reduce_idle">Reduce delay after idle</string>
     <string name="touch_idle_hint">Keep the connection active to reduce the wait after a pause. Uses more Bluetooth power; stops in settings or when leaving the touch surface. Enable if your device has this delay.</string>
     <string name="touch_dim">Use minimum brightness in the touch surface</string>
+    <string name="touch_backlight_off">Prefer turning off the backlight</string>
+    <string name="touch_backlight_hint">Try the available backlight controls through system gesture protection. If unsupported or permission is denied, use minimum brightness. Touch stays active; either volume key lights the menu. Leaving the touchpad also restores brightness.</string>
     <string name="touch_brightness_hint">Brightness returns to system control when the menu or settings are open, or when leaving this screen. Other apps keep their normal touch behavior.</string>
     <string name="touch_navigation">Two-finger back / forward</string>
     <string name="touch_navigation_hint">Swipe right to go back, left to go forward; commits on release. Sends Mac shortcuts to the active app. Browser history must be available.</string>

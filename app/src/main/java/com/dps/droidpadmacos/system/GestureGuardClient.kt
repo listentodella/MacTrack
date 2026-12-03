@@ -24,14 +24,19 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
     private val directory = File(context.filesDir, "gesture-guard")
     private val protectedState = MutableStateFlow(false)
     val isProtected = protectedState.asStateFlow()
+    private val darkState = MutableStateFlow(false)
+    val isBacklightOff = darkState.asStateFlow()
+    private var darkRequested = false
     private var worker: Job? = null
 
-    fun setEnabled(enabled: Boolean) {
+    fun setEnabled(enabled: Boolean, backlightOff: Boolean = false) {
+        darkRequested = backlightOff
         val requested = enabled && prefs.getBoolean("guard_enabled", true)
         if (requested == (worker != null)) return
         worker?.cancel()
         worker = null
         protectedState.value = false
+        darkState.value = false
         if (!requested) return
         RootGestureGuard.ensureStarted(app)
         worker = scope.launch {
@@ -44,11 +49,14 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                 while (isActive) {
                     // Capture on the UI thread, before doing file IO. An ANR cannot renew a lease.
                     val now = SystemClock.uptimeMillis()
+                    val dark = darkRequested
                     protectedState.value = withContext(Dispatchers.IO) {
                         // Prefer the built-in, non-root helper. Retain compatibility with 1.1.3's helper.
                         try {
                             if (connection == null) connection = GuardConnection(app)
-                            return@withContext connection!!.renew(now)
+                            val enabled = connection!!.renew(now, dark)
+                            darkState.value = connection!!.backlightOff
+                            return@withContext enabled
                         } catch (_: Exception) {
                             try { connection?.close() } catch (_: Exception) { }
                             connection = null
@@ -56,15 +64,17 @@ class GestureGuardClient(context: Context, private val scope: CoroutineScope) {
                         try {
                             directory.mkdirs()
                             if (status.createNewFile()) status.writeText("0 0\n")
-                            temporary.writeText("${Process.myPid()} $now\n")
+                            temporary.writeText("${Process.myPid()} $now ${if (dark) 1 else 0}\n")
                             if (!temporary.renameTo(lease)) throw IOException("Lease rename failed")
                             val rootStatus = RootGestureGuard.status(app)
+                            darkState.value = rootStatus?.backlightOff == true
                             if (rootStatus == null && now >= nextActivationCheck) {
                                 nextActivationCheck = now + 5000
                                 RootGestureGuard.ensureStarted(app)
                             }
                             rootStatus?.protected == true
                         } catch (_: IOException) {
+                            darkState.value = false
                             false
                         }
                     }

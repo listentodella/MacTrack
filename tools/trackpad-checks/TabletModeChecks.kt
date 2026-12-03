@@ -247,7 +247,7 @@ fun main() {
     }
     test("brightness override remains restricted to focused foreground trackpad") {
         val m = TabletMode()
-        check(m.brightnessOverride(true, true, false) == 0f)
+        check((m.brightnessOverride(true, true, false) * 255).toInt() == 1)
         for (resumed in listOf(false, true)) for (focus in listOf(false, true)) for (editing in
             listOf(false, true)) {
             if (!resumed || !focus || editing)

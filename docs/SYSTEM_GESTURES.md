@@ -95,9 +95,43 @@ current helper; disable protection in the app to also prevent automatic activati
 When migrating from an older computer-started helper, stop it once before opening
 the updated app. Old helper binaries cannot detect APK replacement.
 
-开发调试时，可单独编译 `GestureGuardServer.java` 为 DEX，并指定
+开发调试时，可单独编译 `GestureGuardServer.java` 及其 `RootBacklight`、`BacklightNodes`、`GuardLease` 依赖为 DEX，并指定
 `--helper-dex /path/to/classes.dex` 来替换辅助服务，无需覆盖安装 APK 或中断蓝牙连接。
 不指定此参数时仍使用已安装 APK 内的辅助服务。`--stop` 可停止任一方式启动的服务。
+
+## Prefer backlight off / 优先关闭背光
+
+**Area settings → Gestures and power → Prefer turning off the backlight** is enabled
+by default on all models, together with minimum brightness. While the foreground
+touchpad menu is hidden, the activated system-gesture helper first probes standard
+`/sys/class/backlight` interfaces and LCD backlight nodes in `/sys/class/leds`.
+It requires an accessible, writable node with a valid range and one active panel;
+notification and flash LEDs are excluded. Unsupported, ambiguous or denied
+interfaces fall back to ordinary minimum window brightness. Both the root route
+and the current wireless-debugging helper can probe with their own permissions;
+shell permissions often do not allow hardware backlight writes. Existing version-2
+wireless helpers remain compatible and use minimum brightness until reactivated
+with the updated APK.
+
+所有机型默认「优先关闭背光」：有可用权限和接口时尝试关背光，否则自动使用最低
+亮度。需要开启最低亮度，并激活系统手势保护辅助服务。按音量键显示菜单时点亮，
+收起菜单后关闭；设置、失去焦点或离开触控板时恢复。可在「区域设置 → 手势与省电」
+关闭此选项，仅保留最低亮度。系统和触摸仍然运行，实际节电幅度尚未测量。
+
+The helper starts a separate privileged backlight worker with a private stdin pipe.
+UI timestamps expire after 1.2 seconds; a stalled app or supervisor cannot keep the
+light off. EOF restores light if the supervisor dies, and the supervisor restores
+light if the worker dies or cannot service a menu/exit request. Cleanup preserves
+Android's own brightness changes and does not relight a device Android has put to
+sleep. No persistent brightness setting is modified. Drivers must accept zero;
+failure leaves the normal minimum brightness in effect. The worker waits for the
+window brightness ramp to settle before going dark so its recovery value is the
+minimum, not an intermediate ramp level. Physical touch with a dark
+panel still needs verification on each device/firmware.
+
+Minimum window brightness uses `1/255` because Honor 8's Android 9 ROM ignored an
+exactly-zero override and retained brightness 255. This feature keeps Android
+awake for touch; it does not suspend the system or switch display power off.
 
 ## Open-source notices
 
@@ -139,3 +173,25 @@ The release build and lint passed; all 63 JVM tests passed. Automatic root start
 on Android 8 and 10 has not been device-tested.
 Final helper descriptors stayed at 34 during 46.39 seconds of active
 protection, and a second helper invocation exited without creating another service.
+
+Backlight control on Honor 8 / Android 9: an exactly-zero window override left
+Android at brightness 255 and hardware backlight 9960. The positive minimum uses
+Android brightness 1 / hardware 39; the helper sets hardware brightness to zero
+while Android remains awake. Volume-key menu display restored hardware 9960 and
+hiding it returned to zero. Injected touch events still reached the app while dark. The user also confirmed
+that physical finger movement controlled the Mac cursor and a volume key lit the menu.
+App/supervisor suspension, worker/supervisor termination and force-stop all restored
+light. The settled-ramp revision restored hardware 39 when the worker was killed.
+Other physical devices have not yet been tested with backlight off, and battery
+savings have not been measured.
+
+The authenticated version-3 bridge was exercised under root on Honor 8: backlight
+requests, restoration, and legacy opcode-1 compatibility passed. Its shell UID 2000
+route was rejected by this Android 9 ROM for missing STATUS_BAR permission before
+activation; no system permission was changed. New wireless-helper behavior on an
+Android 11+ device has not been device-tested in this change.
+
+The final release passed all 67 JVM tests, 99 isolated gesture/area/idle checks,
+and lint (no errors). During a 25-second final observation, helper/worker file
+descriptors stayed at 35/33 with backlight zero. System processes and boot ID
+remained unchanged throughout testing.

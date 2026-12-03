@@ -15,11 +15,14 @@ import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Launched from the installed APK by on-device ADB. Does not require root. */
 public final class GestureGuardBridge {
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final String PACKAGE = "com.dps.droidpadmacos";
+    private static final ConcurrentHashMap<Socket, Long> darkLeases = new ConcurrentHashMap<>();
+    private static final RootBacklight backlight = new RootBacklight();
 
     private static void serve(Socket socket, int uid, byte[] secret) {
         try (Socket connection = socket) {
@@ -51,19 +54,23 @@ public final class GestureGuardBridge {
                     output.flush();
                     while (true) {
                         int command = input.readUnsignedByte();
-                        long timestamp = command == 1 ? input.readLong() : 0;
+                        long timestamp = command == 1 || command == 3 ? input.readLong() : 0;
+                        boolean dark = command == 3 && input.readBoolean();
                         boolean enabled;
                         synchronized (guard) {
-                            if (command == 0) { lease.clear(); guard.close(); }
-                            else if (command == 1) {
+                            if (command == 0) { lease.clear(); guard.close(); darkLeases.remove(socket); }
+                            else if (command == 1 || command == 3) {
                                 boolean fresh = lease.renew(timestamp, SystemClock.uptimeMillis());
                                 if (!fresh) lease.clear();
                                 guard.setEnabled(fresh);
+                                if (fresh && dark) darkLeases.put(socket, timestamp);
+                                else darkLeases.remove(socket);
                             } else if (command != 2) return;
                             enabled = guard.enabled();
                         }
                         // Never block the watchdog while waiting for a client to read.
                         output.writeBoolean(enabled);
+                        if (command == 3) output.writeBoolean(dark && backlight.isDark());
                         output.flush();
                     }
                 } finally { watchdog.shutdownNow(); }
@@ -71,6 +78,8 @@ public final class GestureGuardBridge {
         } catch (Exception failure) {
             // Disconnect, unsupported firmware or IO failure releases this connection's token.
             if (!(failure instanceof java.io.IOException)) android.util.Log.e("LocalGuardBridge", "System guard unavailable", failure);
+        } finally {
+            darkLeases.remove(socket);
         }
     }
 
@@ -103,6 +112,15 @@ public final class GestureGuardBridge {
         }
         if (uid != actualUid || uid % 100000 < 10000) throw new SecurityException("Installed app UID mismatch");
         ThreadPoolExecutor workers = new ThreadPoolExecutor(0, 8, 30, TimeUnit.SECONDS, new SynchronousQueue<>());
+        ScheduledExecutorService backlightWatchdog = Executors.newSingleThreadScheduledExecutor();
+        backlightWatchdog.scheduleAtFixedRate(() -> {
+            long now = SystemClock.uptimeMillis(), latest = -1;
+            for (long timestamp : darkLeases.values()) {
+                if (timestamp <= now && now - timestamp <= GuardLease.TIMEOUT_MS) latest = Math.max(latest, timestamp);
+            }
+            backlight.update(latest);
+        }, 0, 100, TimeUnit.MILLISECONDS);
+        Runtime.getRuntime().addShutdownHook(new Thread(backlight::close));
         try (ServerSocket server = new ServerSocket(port, 8, InetAddress.getByName("127.0.0.1"))) {
             System.out.println("DROIDPAD_GUARD_READY");
             while (true) {
@@ -110,6 +128,10 @@ public final class GestureGuardBridge {
                 try { workers.execute(() -> serve(socket, uid, secret)); }
                 catch (java.util.concurrent.RejectedExecutionException busy) { socket.close(); }
             }
-        } finally { workers.shutdownNow(); }
+        } finally {
+            workers.shutdownNow();
+            backlightWatchdog.shutdownNow();
+            backlight.close();
+        }
     }
 }

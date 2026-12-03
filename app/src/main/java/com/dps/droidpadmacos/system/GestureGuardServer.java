@@ -31,6 +31,8 @@ public final class GestureGuardServer {
     private final Method disable;
     private final Method disable2;
     private boolean enabled;
+    private long darkLease = -1;
+    private final RootBacklight backlight = new RootBacklight();
 
     private GestureGuardServer(int uid) throws Exception {
         appUid = uid;
@@ -74,6 +76,8 @@ public final class GestureGuardServer {
     }
 
     private boolean hasFreshLease() {
+        darkLease = -1;
+        boolean active = false;
         try {
             StructStat stat = Os.lstat(directory.getPath());
             if (stat.st_uid != appUid || !OsConstants.S_ISDIR(stat.st_mode)) return false;
@@ -91,10 +95,15 @@ public final class GestureGuardServer {
                         int count = Os.read(descriptor, bytes, 0, bytes.length);
                         if (count < 1 || count > 128) continue;
                         String[] fields = new String(bytes, 0, count, StandardCharsets.UTF_8).trim().split(" ");
-                        if (fields.length != 2) continue;
+                        if (fields.length != 2 && fields.length != 3) continue;
+                        if (fields.length == 3 && !fields[2].equals("0") && !fields[2].equals("1")) continue;
                         int pid = Integer.parseInt(fields[0]);
-                        long age = now - Long.parseLong(fields[1]);
-                        if (age >= 0 && age <= LEASE_TIMEOUT_MS && Os.stat("/proc/" + pid).st_uid == appUid) return true;
+                        long timestamp = Long.parseLong(fields[1]);
+                        long age = now - timestamp;
+                        if (age >= 0 && age <= LEASE_TIMEOUT_MS && Os.stat("/proc/" + pid).st_uid == appUid) {
+                            active = true;
+                            if (fields.length == 3 && fields[2].equals("1")) darkLease = Math.max(darkLease, timestamp);
+                        }
                     } finally {
                         // Android streams borrow a supplied FileDescriptor; Os.open owns this one.
                         Os.close(descriptor);
@@ -106,7 +115,7 @@ public final class GestureGuardServer {
         } catch (Exception ignored) {
             // Missing app data or a changed installation must restore navigation.
         }
-        return false;
+        return active;
     }
 
     private void setEnabled(boolean value) throws Exception {
@@ -126,7 +135,7 @@ public final class GestureGuardServer {
                 // Whitespace padding replaces every old byte without reopening by path.
                 byte[] bytes = new byte[128];
                 Arrays.fill(bytes, (byte) ' ');
-                byte[] record = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
+                byte[] record = (SystemClock.uptimeMillis() + " " + (enabled ? "1" : "0") + " " + (backlight.isDark() ? "1" : "0") + "\n").getBytes(StandardCharsets.UTF_8);
                 System.arraycopy(record, 0, bytes, 0, record.length);
                 int offset = 0;
                 while (offset < bytes.length) {
@@ -154,6 +163,7 @@ public final class GestureGuardServer {
 
     private void run(StructStat lockStat) throws Exception {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            backlight.close();
             try { setEnabled(false); } catch (Exception ignored) { }
         }));
         System.out.println("READY uid=" + appUid + " watchdog=" + LEASE_TIMEOUT_MS + "ms");
@@ -164,10 +174,12 @@ public final class GestureGuardServer {
             while (source.isFile() && sameInstallation(lockStat)) {
                 boolean requested = hasFreshLease();
                 if (requested != enabled) setEnabled(requested);
+                backlight.update(darkLease);
                 publishStatus();
                 Thread.sleep(100);
             }
         } finally {
+            backlight.close();
             setEnabled(false);
         }
     }

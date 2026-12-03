@@ -24,10 +24,16 @@ class RootGuardStatusTest {
     }
 
     @Test fun malformedOrPartialWritesCannotClaimProtection() {
-        for (text in listOf("", "1000", "1000 ", "1000 x", "1000 2", "x 1", "1000 1 0",
+        for (text in listOf("", "1000", "1000 ", "1000 x", "1000 2", "x 1", "1000 1 2", "1000 1 0 0",
             "1000 1".padEnd(129))) {
             assertNull(text, RootGuardStatus.parse(text, 1000))
         }
+    }
+
+    @Test fun backlightStatusIsOptionalForOlderHelpers() {
+        assertFalse(RootGuardStatus.parse("1000 1", 1000)!!.backlightOff)
+        assertFalse(RootGuardStatus.parse("1000 1 0", 1000)!!.backlightOff)
+        assertTrue(RootGuardStatus.parse("1000 1 1", 1000)!!.backlightOff)
     }
 
     @Test fun toleratesIoSchedulingButRejectsFutureRecords() {

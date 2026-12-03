@@ -81,7 +81,7 @@
     </string-array>
     <string-array name="help_brightness_steps">
         <item>显示菜单、打开设置、完整界面、桌面或其他应用后，亮度恢复为系统控制。</item>
-        <item>屏幕以 Android 允许的最低亮度保持开启，并非熄屏触控。</item>
+        <item>启用系统手势保护后，优先尝试关闭背光并保持触摸；设备不支持或权限不足时使用最低亮度。按任一音量键点亮菜单。</item>
         <item>通过“完整界面”使用键盘和传感器模式，点击“触控界面”返回。</item>
     </string-array>
     <string-array name="help_shortcuts_steps">

@@ -40,3 +40,14 @@ your root manager once. Failed authorization requires a manual retry in System
 gesture protection; no boot service is installed.
 
 Install the APK; checksum and dependency source archives are optional downloads.
+
+增加背光省电：所有机型优先通过已激活的辅助服务尝试关闭背光，不支持或权限不足
+时回退最低亮度。进入触控板且菜单隐藏时生效，触摸保持工作；
+按任一音量键点亮菜单，退出触控板恢复亮度。开关位于「区域设置 → 手势与省电」。
+同时修正部分 Android 9 ROM 忽略零亮度请求的问题。背光辅助进程带心跳恢复，
+应用或辅助进程异常退出时恢复背光；实际节电幅度尚未测量。
+
+All models now prefer turning off an accessible backlight through the privileged
+helper, falling back to minimum brightness when unavailable. Volume keys restore
+the lit menu. Window dimming now uses the smallest
+positive brightness step, avoiding ROMs that ignore an exactly-zero override.

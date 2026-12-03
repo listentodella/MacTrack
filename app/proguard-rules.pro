@@ -10,6 +10,7 @@
 
 # Privileged helper entry points; run outside the ordinary app process.
 -keep class com.dps.droidpadmacos.system.GestureGuardServer { *; }
+-keep class com.dps.droidpadmacos.system.RootBacklight$Worker { *; }
 -keep class com.dps.droidpadmacos.system.GestureGuardBridge { *; }
 # LibADB selects the bundled TLS provider using reflection.
 -keep class org.conscrypt.** { *; }

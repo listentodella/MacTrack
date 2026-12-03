@@ -16,6 +16,9 @@ class GuardConnection(context: Context) : Closeable {
     private val input: DataInputStream
     private val output: DataOutputStream
     val serverUid: Int
+    private val protocol: Int
+    var backlightOff: Boolean = false
+        private set
 
     init {
         try {
@@ -33,7 +36,8 @@ class GuardConnection(context: Context) : Closeable {
             val reply = ByteArray(32).also { input.readFully(it) }
             if (!MessageDigest.isEqual(reply, GuardAuthentication.proof(endpoint.secret, "server", serverNonce, clientNonce)))
                 throw IOException("Helper authentication failed")
-            if (input.readInt() != 2) throw IOException("Unsupported helper protocol")
+            protocol = input.readInt()
+            if (protocol !in 2..3) throw IOException("Unsupported helper protocol")
             serverUid = input.readInt()
             if (serverUid != 2000 && serverUid != 0) throw IOException("Unexpected helper identity")
         } catch (failure: Exception) {
@@ -42,11 +46,14 @@ class GuardConnection(context: Context) : Closeable {
         }
     }
 
-    fun renew(timestamp: Long): Boolean {
-        output.writeByte(1)
+    fun renew(timestamp: Long, dark: Boolean = false): Boolean {
+        output.writeByte(if (protocol >= 3) 3 else 1)
         output.writeLong(timestamp)
+        if (protocol >= 3) output.writeBoolean(dark)
         output.flush()
-        return input.readBoolean()
+        val protected = input.readBoolean()
+        backlightOff = protocol >= 3 && input.readBoolean()
+        return protected
     }
 
     override fun close() { socket.close() }
