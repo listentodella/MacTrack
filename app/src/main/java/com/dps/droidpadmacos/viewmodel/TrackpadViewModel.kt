@@ -40,7 +40,9 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     private val SCALE_FACTOR = 100 // To convert float to int for atomic operations
 
     // Current mouse button state so movement reports include pressed buttons (for drag/select)
-    private val currentButtons = AtomicInteger(HidConstants.BUTTON_NONE.toInt())
+    private val mouseButtons = MouseButtonState { buttons ->
+        bluetoothService.sendMouseReport(buttons, 0, 0, 0)
+    }
     private val browserGestureRequests = IntArray(4)
     private val browserGestureSent = IntArray(4)
     private val gestureRequests = mutableMapOf<String, Int>()
@@ -151,7 +153,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
         val sendY = currentY.coerceIn(-127, 127).toByte()
 
         if (sendX != 0.toByte() || sendY != 0.toByte()) {
-            val buttons = currentButtons.get().toByte()
+            val buttons = mouseButtons.current()
             android.util.Log.d(
                 "TrackpadViewModel",
                 "Sending to BT - X: $sendX, Y: $sendY, Buttons: $buttons (input was X:$deltaX, Y:$deltaY)"
@@ -196,25 +198,16 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
         "running=${idleProtectionJob?.isActive == true} ${bluetoothService.mouseReportDiagnostics()}"
 
     fun sendLeftClick() {
-        viewModelScope.launch {
-            // Press
-            sendMouseButtonPress(HidConstants.BUTTON_LEFT)
-            // Small delay
-            kotlinx.coroutines.delay(50)
-            // Release
-            sendMouseButtonRelease()
-        }
+        viewModelScope.launch { sendClick(HidConstants.BUTTON_LEFT) }
     }
 
     fun sendRightClick() {
-        viewModelScope.launch {
-            // Press
-            sendMouseButtonPress(HidConstants.BUTTON_RIGHT)
-            // Small delay
-            kotlinx.coroutines.delay(50)
-            // Release
-            sendMouseButtonRelease()
-        }
+        viewModelScope.launch { sendClick(HidConstants.BUTTON_RIGHT) }
+    }
+
+    private suspend fun sendClick(button: Byte, duration: Long = 50) {
+        val token = mouseButtons.beginClick(button) ?: return
+        try { delay(duration) } finally { mouseButtons.finishClick(token) }
     }
 
     fun sendScroll(deltaY: Int) {
@@ -235,7 +228,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
                 pendingScrollY = 0
                 val label = if (dx != 0) "horizontalScroll" else "verticalScroll"
                 gestureRequests[label] = (gestureRequests[label] ?: 0) + 1
-                if (bluetoothService.sendScrollReport(dx, dy, currentButtons.get().toByte()))
+                if (bluetoothService.sendScrollReport(dx, dy, mouseButtons.current()))
                     gestureSent[label] = (gestureSent[label] ?: 0) + 1
                 delay(16)
             }
@@ -266,8 +259,7 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
         val job = viewModelScope.launch {
             val success = gestureActionMutex.withLock { when (normalized.action) {
                 GestureAction.MIDDLE_CLICK -> {
-                    sendMouseButtonPress(HidConstants.BUTTON_MIDDLE)
-                    try { delay(35) } finally { sendMouseButtonRelease() }
+                    sendClick(HidConstants.BUTTON_MIDDLE, 35)
                     true
                 }
                 GestureAction.PAGE_ZOOM_TOGGLE -> {
@@ -367,15 +359,11 @@ class TrackpadViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun sendMouseButtonPress(button: Byte) {
-        // Update current button state and send a button-only report
-        val newButtons = currentButtons.updateAndGet { it or button.toInt() }.toByte()
-        bluetoothService.sendMouseReport(newButtons, 0, 0, 0)
+        mouseButtons.press(button)
     }
 
     fun sendMouseButtonRelease() {
-        // Clear all buttons and send a button-only report
-        currentButtons.set(HidConstants.BUTTON_NONE.toInt())
-        bluetoothService.sendMouseReport(HidConstants.BUTTON_NONE, 0, 0, 0)
+        mouseButtons.release()
     }
 
     // Common macOS keyboard shortcuts

@@ -10,9 +10,11 @@ private class Probe(navigationEnabled: Boolean = true, density: Float = 1f,
     val movement = mutableListOf<Pair<Int, Int>>()
     val actions = mutableListOf<String>()
     val zoomScales = mutableListOf<Float>()
+    val movementWhilePressed = mutableListOf<Boolean>()
+    private var pressed = false
     val detector =
         EnhancedGestureDetector(
-            onMove = { x, y -> movement += x to y },
+            onMove = { x, y -> movement += x to y; movementWhilePressed += pressed },
             onLeftClick = { actions += "left" },
             onRightClick = { actions += "right" },
             onMiddleClick = { actions += "middle" },
@@ -27,8 +29,8 @@ private class Probe(navigationEnabled: Boolean = true, density: Float = 1f,
                 actions += "pinch"
                 zoomScales += it
             },
-            onDragStart = { actions += "drag-start" },
-            onDragEnd = { actions += "drag-end" },
+            onDragStart = { actions += "drag-start"; pressed = true },
+            onDragEnd = { actions += "drag-end"; pressed = false },
             onTwoFingerSwipeRight = { actions += "back" },
             onTwoFingerSwipeLeft = { actions += "forward" },
             twoFingerNavigationEnabled = navigationEnabled,
@@ -39,7 +41,20 @@ private class Probe(navigationEnabled: Boolean = true, density: Float = 1f,
         )
 
     fun event(action: Int, vararg points: Pair<Float, Float>) {
-        detector.handleTouchEvent(MotionEvent(action, points.toList()))
+        detector.handleTouchEvent(MotionEvent(action, points.toList(),
+            actionIndex = if (action == MotionEvent.ACTION_POINTER_DOWN) points.lastIndex else 0))
+    }
+
+    fun contacts(action: Int, changed: Int, vararg points: Pair<Int, Pair<Float, Float>>) {
+        detector.handleTouchEvent(MotionEvent(action, points.map { it.second },
+            actionIndex = points.indexOfFirst { it.first == changed },
+            pointerIds = points.map { it.first }))
+    }
+
+    fun tap() {
+        event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(30)
+        event(MotionEvent.ACTION_UP, 0f to 0f)
     }
 
     fun move(x: Float, y: Float = 0f) = event(MotionEvent.ACTION_MOVE, x to y)
@@ -221,6 +236,96 @@ fun main() {
         p.event(MotionEvent.ACTION_UP, -1f to 0f)
         check(p.actions == listOf("drag-start", "drag-end"))
         check(p.movement == listOf(-1 to 0))
+    }
+    for (withTap in listOf(true, false)) {
+        checkCase("held click keeps its button when another finger moves (tap=$withTap)") { p ->
+            if (withTap) { p.tap(); Handler.advance(80) }
+            p.contacts(MotionEvent.ACTION_DOWN, 7, 7 to (0f to 0f))
+            if (!withTap) Handler.advance(250)
+            p.contacts(MotionEvent.ACTION_POINTER_DOWN, 12, 7 to (0f to 0f), 12 to (100f to 100f))
+            val expected = (if (withTap) listOf("left") else emptyList()) + "drag-start"
+            check(p.actions == expected) { p.actions }
+            check(p.movement.isEmpty())
+            Handler.advance(20)
+            // Pointer indices can change; only the moving finger controls the pointer.
+            p.contacts(MotionEvent.ACTION_MOVE, 12, 12 to (100f to 101f), 7 to (9f to 20f))
+            check(p.movement == listOf(0 to 1)) { p.movement }
+            Handler.advance(20)
+            p.contacts(MotionEvent.ACTION_MOVE, 12, 12 to (100f to 99f), 7 to (20f to 30f))
+            check(p.movement == listOf(0 to 1, 0 to -2))
+            p.contacts(MotionEvent.ACTION_POINTER_UP, 7, 12 to (100f to 99f), 7 to (20f to 30f))
+            p.contacts(MotionEvent.ACTION_MOVE, 12, 12 to (100f to 200f))
+            p.contacts(MotionEvent.ACTION_UP, 12, 12 to (100f to 200f))
+            check(p.actions == expected + "drag-end") { p.actions }
+            check(p.movement.size == 2 && p.movementWhilePressed.all { it })
+        }
+    }
+    checkCase("moving finger can lift and reposition while anchor holds") { p ->
+        p.contacts(MotionEvent.ACTION_DOWN, 7, 7 to (0f to 0f))
+        Handler.advance(250)
+        p.contacts(MotionEvent.ACTION_POINTER_DOWN, 12, 7 to (0f to 0f), 12 to (100f to 100f))
+        Handler.advance(20)
+        // A final movement on lift is still sent with the button held.
+        p.contacts(MotionEvent.ACTION_POINTER_UP, 12, 7 to (0f to 0f), 12 to (100f to 101f))
+        p.contacts(MotionEvent.ACTION_MOVE, 7, 7 to (3f to 4f))
+        Handler.advance(400)
+        p.contacts(MotionEvent.ACTION_POINTER_DOWN, 3, 3 to (500f to 500f), 7 to (3f to 4f))
+        check(p.movement == listOf(0 to 1) && p.actions == listOf("drag-start"))
+        Handler.advance(20)
+        p.contacts(MotionEvent.ACTION_MOVE, 3, 7 to (3f to 4f), 3 to (499f to 500f))
+        p.contacts(MotionEvent.ACTION_POINTER_UP, 3, 7 to (3f to 4f), 3 to (499f to 500f))
+        p.contacts(MotionEvent.ACTION_UP, 7, 7 to (3f to 4f))
+        check(p.movement == listOf(0 to 1, -1 to 0) && p.movementWhilePressed.all { it })
+        check(p.actions == listOf("drag-start", "drag-end"))
+    }
+    for (end in listOf("cancel", "reset", "third finger", "missing anchor")) {
+        checkCase("anchored drag releases once on $end without fallback") { p ->
+            p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+            Handler.advance(250)
+            p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 100f to 0f)
+            when (end) {
+                "cancel" -> p.event(MotionEvent.ACTION_CANCEL, 0f to 0f, 100f to 0f)
+                "reset" -> p.detector.reset()
+                "third finger" -> p.event(MotionEvent.ACTION_POINTER_DOWN, 0f to 0f, 100f to 0f, 200f to 0f)
+                else -> p.contacts(MotionEvent.ACTION_MOVE, 1, 1 to (100f to 0f))
+            }
+            p.event(MotionEvent.ACTION_MOVE, 0f to 200f, 100f to 200f, 200f to 200f)
+            p.event(MotionEvent.ACTION_POINTER_UP, 0f to 200f, 100f to 200f, 200f to 200f)
+            p.event(MotionEvent.ACTION_POINTER_UP, 100f to 200f, 200f to 200f)
+            p.event(MotionEvent.ACTION_UP, 200f to 200f)
+            p.detector.reset()
+            Handler.advance(500)
+            check(p.actions == listOf("drag-start", "drag-end") && p.movement.isEmpty()) { p.actions }
+        }
+    }
+    checkCase("tap then single finger slide starts a drag without waiting 250ms") { p ->
+        p.tap(); Handler.advance(80)
+        p.event(MotionEvent.ACTION_DOWN, 0f to 0f)
+        Handler.advance(20)
+        p.move(10f)
+        p.event(MotionEvent.ACTION_UP, 10f to 0f)
+        check(p.actions == listOf("left", "drag-start", "drag-end")) { p.actions }
+        check(p.xTotal() > 0 && p.movementWhilePressed.all { it })
+    }
+    checkCase("two quick taps remain two clicks") { p ->
+        p.tap(); Handler.advance(80); p.tap()
+        check(p.actions == listOf("left", "left") && p.movement.isEmpty())
+    }
+    for (reason in listOf("late", "distant", "reset", "disabled taps")) {
+        checkCase("ordinary pair scroll after a tap stays scroll when $reason",
+            options = GestureOptions(tapEnabled = reason != "disabled taps", inertia = false, doubleTap = false)) { p ->
+            p.tap()
+            Handler.advance(if (reason == "late") 400 else 80)
+            if (reason == "reset") p.detector.reset()
+            p.actions.clear()
+            val x = if (reason == "distant") 100f else 0f
+            p.event(MotionEvent.ACTION_DOWN, x to 0f)
+            p.event(MotionEvent.ACTION_POINTER_DOWN, x to 0f, x + 100f to 0f)
+            p.event(MotionEvent.ACTION_MOVE, x to 40f, x + 100f to 40f)
+            p.event(MotionEvent.ACTION_POINTER_UP, x to 40f, x + 100f to 40f)
+            p.event(MotionEvent.ACTION_UP, x + 100f to 40f)
+            check(p.actions.isNotEmpty() && p.actions.all { it.startsWith("scroll:") }) { p.actions }
+        }
     }
     checkCase("two-finger tap and scroll still work") { p ->
         p.event(MotionEvent.ACTION_DOWN, 0f to 0f)

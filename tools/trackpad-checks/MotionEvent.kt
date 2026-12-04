@@ -20,6 +20,7 @@ class MotionEvent(
 
     fun getY(index: Int) = points[index].second
     fun getPointerId(index: Int) = pointerIds[index]
+    fun findPointerIndex(id: Int) = pointerIds.indexOf(id)
 
     companion object {
         const val ACTION_DOWN = 0

@@ -5,6 +5,13 @@ Mac 仍无需安装配套软件；当前传输的是鼠标和键盘事件，并�
 
 单指微调时，连续两次向同一方向挪动即可开始移动光标。短时间内的轻微偏移仍允许轻点，
 抬手时的小幅晃动不会再推动光标。单指按住约 250 毫秒会进入拖拽，抬手即释放。
+也可先轻点，再在 280 毫秒内于附近再次按下：移动这根手指，或加入另一根手指，
+即可开始拖拽，无需再次等待长按。两次轻点后都直接抬手仍是双击。
+拖拽中加入第二根手指时，第一根负责保持左键，第二根滑动用于选中文字或拖动物体。
+第二根可抬起、换位置后继续滑动，第一根抬起即结束。拖拽中不会转成滚动或捏合；
+加入第三根手指、移出触控区或打开菜单会取消拖拽并释放按键。
+2026-12-04 已在 Raddy P1（Android 16）连接 Mac mini 的组合上，由用户实测确认
+轻点后再次按住、用另一指滑动拖选可用。
 在默认指针灵敏度下，慢滑每移动一个触屏像素，手机就发送一个鼠标位移单位。
 快速滑动时增益逐渐提高，方便跨屏移动。
 
@@ -12,6 +19,7 @@ Mac 仍无需安装配套软件；当前传输的是鼠标和键盘事件，并�
 | --- | --- |
 | 单指移动／轻点／轻点两下 | 指针／左键／双击 |
 | 单指短暂停留后移动 | 拖拽，抬手释放 |
+| 轻点后再次按住，加另一指滑动 | 保持左键拖拽，按住的第一指抬起即释放 |
 | 双指轻点 | 右键；开启双指双击时等待 280 毫秒 |
 | 双指上下滑动 | 纵向滚动，可关闭惯性 |
 | 双指左右滑动 | 前进／后退；可改成横向滚动，或关闭 |
@@ -76,6 +84,13 @@ start pointer tracking. A brief drift still allows a tap, and a small lift-off
 wobble is ignored for that tap. Holding for 250 ms starts a drag. At the default
 sensitivity, slow tracking sends one mouse count per touch pixel. Faster strokes
 progressively use the full pointer gain.
+
+For tap-and-drag, tap then touch down nearby again within 280 ms; move that
+finger or add a second finger to start dragging without the hold delay. Two
+quick taps still double-click. During a drag, the first finger holds the button
+and a second finger controls movement. Lift and reposition the second finger to
+continue; lifting the first releases the button. Adding a third finger, leaving
+the touch area or opening the menu cancels and releases the drag.
 
 Open **Gesture settings** from the volume-key menu. Bindings save immediately.
 Three/four-finger up opens Mission Control; down opens App Exposé (changed from

@@ -55,6 +55,13 @@ class EnhancedGestureDetector(
     private var isDragging = false  // Track if we're in drag mode
     private var pendingMoveX = 0f
     private var pendingMoveY = 0f
+    private var anchorPointerId = -1
+    private var dragPointerId = -1
+    private var anchoredDrag = false
+    private var tapDragCandidate = false
+    private var lastTapTime = -1000L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
 
     private enum class TwoFingerGesture { PENDING, SCROLL, PINCH, HORIZONTAL, ROTATE, EDGE }
     private var twoFingerGesture = TwoFingerGesture.PENDING
@@ -127,9 +134,7 @@ class EnhancedGestureDetector(
     private val dragTimer = Runnable {
         // Timer fired - start drag if finger is still down and hasn't moved much
         if (initialPointerCount == 1 && singleTapCandidate) {
-            singleTapCandidate = false
-            isDragging = true
-            onDragStart()
+            startSingleFingerDrag()
         }
     }
 
@@ -184,6 +189,12 @@ class EnhancedGestureDetector(
         lastPointerSampleTime = event.eventTime
         sampledMotionTime = 0L
         touchStartTime = SystemClock.uptimeMillis()
+        tapDragCandidate = options.tapEnabled && touchStartTime - lastTapTime in 0L..280L &&
+            distance(event.x - lastTapX, event.y - lastTapY) <= 40f * density
+        lastTapTime = -1000L
+        anchorPointerId = event.getPointerId(0)
+        dragPointerId = anchorPointerId
+        anchoredDrag = false
         initialPointerCount = 1
         trackingPointer = false
         singleTapCandidate = true
@@ -205,6 +216,23 @@ class EnhancedGestureDetector(
         if (initialPointerCount == 0) return
         // Cancel drag timer when second finger goes down
         handler.removeCallbacks(dragTimer)
+        if (!sequenceEnded && initialPointerCount == 1 && (isDragging || tapDragCandidate)) {
+            if (event.pointerCount == 2 && event.findPointerIndex(anchorPointerId) >= 0) {
+                if (!isDragging) startSingleFingerDrag()
+                anchoredDrag = true
+                dragPointerId = event.getPointerId(event.actionIndex)
+                // Switching fingers must not move the cursor between their positions.
+                lastX = event.getX(event.actionIndex)
+                lastY = event.getY(event.actionIndex)
+                lastPointerSampleTime = event.eventTime
+                pendingMoveX = 0f
+                pendingMoveY = 0f
+            } else {
+                endSingleFingerDrag()
+            }
+            return
+        }
+        tapDragCandidate = false
         if (isDragging) {
             onDragEnd()
             isDragging = false
@@ -285,7 +313,11 @@ class EnhancedGestureDetector(
     }
 
     private fun handleActionMove(event: MotionEvent) {
-        if (sequenceEnded) return
+        if (sequenceEnded || initialPointerCount == 0) return
+        if (isDragging && !threeDrag) {
+            handleDragMove(event)
+            return
+        }
         when (event.pointerCount) {
             1 -> handleSingleFingerMove(event)
             2 -> handleTwoFingerMove(event)
@@ -306,6 +338,8 @@ class EnhancedGestureDetector(
             val travel = distance(event.x - touchStartX, event.y - touchStartY)
             if (event.actionMasked == MotionEvent.ACTION_UP && options.tapEnabled && travel <= tapSlop) return
 
+            if (tapDragCandidate && travel > tapSlop) startSingleFingerDrag()
+
             if (furthestTapTravel > 0f) sampledMotionTime += elapsed.coerceAtMost(MAX_MOTION_INTERVAL_MS)
             val continuesOutward = (lastX - touchStartX) * deltaX + (lastY - touchStartY) * deltaY > 0f
             if (travel > POINTER_START_PX || (travel > furthestTapTravel && continuesOutward)) trackingPointer = true
@@ -320,20 +354,71 @@ class EnhancedGestureDetector(
         lastX = event.x
         lastY = event.y
         if (trackingPointer || isDragging) {
-            val speed = distance(deltaX, deltaY) / (density * elapsed.coerceAtLeast(1L))
-            val fineGain = movementSensitivity / DEFAULT_MOVEMENT_SENSITIVITY
-            val speedRange = FULL_SPEED_DP_PER_MS - FINE_SPEED_DP_PER_MS
-            val fastFraction = ((speed - FINE_SPEED_DP_PER_MS) / speedRange).coerceIn(0f, 1f)
-            val gain = fineGain + (movementSensitivity - fineGain) * fastFraction
-            pendingMoveX += deltaX * gain
-            pendingMoveY += deltaY * gain
-            val sendX = pendingMoveX.roundToInt()
-            val sendY = pendingMoveY.roundToInt()
-            if (sendX != 0 || sendY != 0) {
-                pendingMoveX -= sendX
-                pendingMoveY -= sendY
-                onMove(sendX, sendY)
-            }
+            emitPointerDelta(deltaX, deltaY, elapsed)
+        }
+    }
+
+    private fun startSingleFingerDrag() {
+        handler.removeCallbacks(dragTimer)
+        tapDragCandidate = false
+        singleTapCandidate = false
+        isDragging = true
+        onDragStart()
+    }
+
+    private fun endSingleFingerDrag() {
+        handler.removeCallbacks(dragTimer)
+        if (isDragging) onDragEnd()
+        isDragging = false
+        tapDragCandidate = false
+        singleTapCandidate = false
+        anchoredDrag = false
+        dragPointerId = -1
+        pendingMoveX = 0f
+        pendingMoveY = 0f
+        // After the holding finger lifts, remaining contacts cannot scroll or click.
+        sequenceEnded = true
+        canceledSequence = true
+    }
+
+    private fun handleDragMove(event: MotionEvent) {
+        if (event.findPointerIndex(anchorPointerId) < 0 || event.pointerCount > 2) {
+            endSingleFingerDrag()
+            return
+        }
+        // Once a second finger takes over, the anchor only holds the button. The
+        // moving finger may lift and return at a new position without ending the drag.
+        if (anchoredDrag && dragPointerId == -1) return
+        val index = event.findPointerIndex(dragPointerId)
+        if (index < 0) {
+            endSingleFingerDrag()
+            return
+        }
+        val x = event.getX(index)
+        val y = event.getY(index)
+        val dx = x - lastX
+        val dy = y - lastY
+        if (dx == 0f && dy == 0f) return
+        emitPointerDelta(dx, dy, event.eventTime - lastPointerSampleTime)
+        lastX = x
+        lastY = y
+        lastPointerSampleTime = event.eventTime
+    }
+
+    private fun emitPointerDelta(deltaX: Float, deltaY: Float, elapsed: Long) {
+        val speed = distance(deltaX, deltaY) / (density * elapsed.coerceAtLeast(1L))
+        val fineGain = movementSensitivity / DEFAULT_MOVEMENT_SENSITIVITY
+        val speedRange = FULL_SPEED_DP_PER_MS - FINE_SPEED_DP_PER_MS
+        val fastFraction = ((speed - FINE_SPEED_DP_PER_MS) / speedRange).coerceIn(0f, 1f)
+        val gain = fineGain + (movementSensitivity - fineGain) * fastFraction
+        pendingMoveX += deltaX * gain
+        pendingMoveY += deltaY * gain
+        val sendX = pendingMoveX.roundToInt()
+        val sendY = pendingMoveY.roundToInt()
+        if (sendX != 0 || sendY != 0) {
+            pendingMoveX -= sendX
+            pendingMoveY -= sendY
+            onMove(sendX, sendY)
         }
     }
 
@@ -597,6 +682,21 @@ class EnhancedGestureDetector(
     }
 
     private fun handleActionUp(event: MotionEvent) {
+        if (isDragging && !threeDrag) {
+            handleDragMove(event)
+            if (isDragging) {
+                if (event.actionMasked == MotionEvent.ACTION_UP ||
+                    event.getPointerId(event.actionIndex) == anchorPointerId) {
+                    endSingleFingerDrag()
+                } else if (event.getPointerId(event.actionIndex) == dragPointerId) {
+                    dragPointerId = -1
+                    pendingMoveX = 0f
+                    pendingMoveY = 0f
+                }
+            }
+            if (event.actionMasked == MotionEvent.ACTION_UP) initialPointerCount = 0
+            return
+        }
         val touchDuration = SystemClock.uptimeMillis() - touchStartTime
         val isQuickTap = touchDuration < tapTimeThreshold
 
@@ -616,6 +716,11 @@ class EnhancedGestureDetector(
                 } else if (initialPointerCount == 1 && singleTapCandidate && options.tapEnabled) {
                     // Single tap - left click
                     onLeftClick()
+                    if (isQuickTap) {
+                        lastTapTime = SystemClock.uptimeMillis()
+                        lastTapX = event.x
+                        lastTapY = event.y
+                    }
                 } else if (initialPointerCount == 2 && !twoFingerMoved && !isScrolling && isQuickTap) {
                     if (secondPairTap && options.doubleTap) {
                         lastPairTapTime = -1000L
@@ -637,6 +742,10 @@ class EnhancedGestureDetector(
                 handler.removeCallbacks(dragTimer)
                 initialPointerCount = 0
                 isDragging = false
+                tapDragCandidate = false
+                anchorPointerId = -1
+                dragPointerId = -1
+                anchoredDrag = false
                 if (coast) {
                     momentumTime = SystemClock.uptimeMillis()
                     momentumStart = momentumTime
@@ -690,6 +799,11 @@ class EnhancedGestureDetector(
         onStopScrolling()
         handler.removeCallbacks(rightTapTimer)
         lastPairTapTime = -1000L
+        lastTapTime = -1000L
+        tapDragCandidate = false
+        anchorPointerId = -1
+        dragPointerId = -1
+        anchoredDrag = false
         secondPairTap = false
         scrollVelocity = 0f
         scrollRemainder = 0f
